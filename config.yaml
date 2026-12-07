@@ -1,0 +1,39 @@
+# Support Desk Agent Configuration
+
+paths:
+  tickets_csv: "data/tickets.csv"
+  faq_csv: "data/faq.csv"
+  model_path: "models/intent_model.pkl"
+  vectorizer_path: "models/vectorizer.pkl"
+  evaluation_dir: "evaluation"
+  confusion_matrix_png: "evaluation/confusion_matrix.png"
+  class_distribution_png: "evaluation/class_distribution.png"
+  misclassified_csv: "evaluation/misclassified_tickets.csv"
+  cache_file: "agent/.gemini_cache.json"
+
+intents:
+  - delivery_status
+  - refund_request
+  - password_reset
+  - billing_issue
+  - cancel_subscription
+  - product_info
+  - account_update
+  - other
+
+training:
+  test_size: 0.2
+  random_state: 42
+  tfidf_max_features: 5000
+  tfidf_ngram_range: [1, 2]
+
+retrieval:
+  top_k: 3
+  embedding_model: "all-MiniLM-L6-v2"
+
+agent:
+  gemini_model: "gemini-2.5-flash"
+  confidence_threshold: 0.45
+  max_retries: 3
+  retry_delay_seconds: 2.0
+  max_words: 100

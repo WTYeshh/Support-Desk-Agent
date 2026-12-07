@@ -1,0 +1,33 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Cache & Test artifacts
+.pytest_cache/
+agent/.gemini_cache.json
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
