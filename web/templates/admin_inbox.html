@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Escalated Inbox — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="font-display text-2xl font-bold text-[#0F2942]">Escalated Ticket Inbox</h1>
+    <p class="text-sm text-slate-600 mt-0.5">Tickets below threshold or flagged by customers, ready for human review.</p>
+  </div>
+</div>
+
+<form method="get" action="/admin/inbox" class="saas-card p-4 mb-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+  <div>
+    <label class="block text-xs font-semibold text-slate-500 mb-1">Status</label>
+    <select name="status" class="saas-input">
+      {% for s in ['Escalated', 'All', 'Auto-replied', 'Resolved'] %}
+      <option value="{{ s }}" {{ 'selected' if status_filter == s else '' }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="block text-xs font-semibold text-slate-500 mb-1">Intent</label>
+    <select name="intent" class="saas-input">
+      <option value="All">All</option>
+      {% for i in intents %}
+      <option value="{{ i }}" {{ 'selected' if intent_filter == i else '' }}>{{ intent_display.get(i, i) }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="block text-xs font-semibold text-slate-500 mb-1">Sort By</label>
+    <select name="sort" class="saas-input">
+      <option value="confidence_asc" {{ 'selected' if sort == 'confidence_asc' else '' }}>Lowest Confidence</option>
+      <option value="oldest" {{ 'selected' if sort == 'oldest' else '' }}>Oldest First</option>
+      <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>Newest First</option>
+    </select>
+  </div>
+  <button type="submit" class="btn-teal py-2 text-xs">Apply Filters</button>
+</form>
+
+<div class="saas-card overflow-x-auto">
+  {% if not tickets %}
+    <div class="p-8 text-center text-sm text-slate-500">No tickets match the current filter.</div>
+  {% else %}
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="px-4 py-3">ID</th>
+          <th class="px-4 py-3">Client</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3">Intent</th>
+          <th class="px-4 py-3">Confidence</th>
+          <th class="px-4 py-3">Masked Query</th>
+          <th class="px-4 py-3">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for t in tickets %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-bold text-[#0F2942]">#{{ t.id }}</td>
+          <td class="px-4 py-3 text-xs text-slate-600">{{ t.user_name or 'Demo Client' }}</td>
+          <td class="px-4 py-3">
+            <span class="badge {{ 'badge-red' if t.status == 'Escalated' else ('badge-teal' if t.status == 'Auto-replied' else 'badge-navy') }}">{{ t.status }}</span>
+          </td>
+          <td class="px-4 py-3 text-xs">{{ intent_display.get(t.intent, t.intent) }}</td>
+          <td class="px-4 py-3 font-semibold">{{ "%.1f"|format(t.confidence * 100) }}%</td>
+          <td class="px-4 py-3 text-xs text-slate-600 max-w-xs truncate">{{ t.text_masked }}</td>
+          <td class="px-4 py-3">
+            <a href="/admin/tickets/{{ t.id }}" class="btn-teal px-3 py-1 text-xs">Review</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}

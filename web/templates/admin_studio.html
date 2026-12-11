@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Agent Studio — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="font-display text-2xl font-bold text-[#0F2942]">Agent Studio</h1>
+  <p class="text-sm text-slate-600 mt-0.5">Configure global agent controls, edit &amp; version RAG prompts, test in the Playground, and inspect saved model benchmarks.</p>
+</div>
+
+{% if notice %}
+  <div class="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm">{{ notice }}</div>
+{% endif %}
+{% if error %}
+  <div class="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ error }}</div>
+{% endif %}
+
+<div x-data="{ tab: '{{ active_tab | default('controls') }}' }">
+  <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-6">
+    {% for tid, tlabel in [('controls', 'Controls'), ('prompts', 'Prompt Editor'), ('playground', 'Playground'), ('models', 'Model Results')] %}
+    <button type="button" @click="tab = '{{ tid }}'"
+            :class="tab === '{{ tid }}' ? 'btn-teal' : 'bg-white border border-slate-300 text-slate-700'"
+            class="px-4 py-1.5 rounded-lg text-xs font-semibold">
+      {{ tlabel }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- 1. GLOBAL CONTROLS -->
+  <div x-show="tab === 'controls'" class="saas-card p-6 max-w-2xl">
+    <h2 class="font-display text-lg font-bold text-[#0F2942] mb-4">Global Agent Controls (Saved in DB &amp; Audit-Logged)</h2>
+    <form method="post" action="/admin/studio/settings" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Retriever Backend</label>
+        <select name="retriever" class="saas-input">
+          <option value="tfidf" {{ 'selected' if settings.retriever == 'tfidf' else '' }}>TF-IDF Cosine (fast, light)</option>
+          <option value="embed" {{ 'selected' if settings.retriever == 'embed' else '' }}>Embeddings all-MiniLM-L6-v2 (semantic)</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <input type="checkbox" id="use_gemini" name="use_gemini" value="true" {{ 'checked' if settings.use_gemini else '' }} class="w-4 h-4 accent-teal-600" />
+        <label for="use_gemini" class="text-sm font-medium text-slate-700">Enable Gemini API for RAG replies</label>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">
+          Escalation Threshold (<span id="th-val">{{ "%.0f"|format(settings.threshold * 100) }}</span>%)
+        </label>
+        <input type="range" name="threshold_pct" min="10" max="90" step="5"
+               value="{{ (settings.threshold * 100) | int }}"
+               oninput="document.getElementById('th-val').innerText = this.value"
+               class="w-full accent-teal-600" />
+      </div>
+
+      <div class="flex items-center gap-3">
+        <input type="checkbox" id="escalate_other" name="escalate_other" value="true" {{ 'checked' if settings.escalate_other else '' }} class="w-4 h-4 accent-teal-600" />
+        <label for="escalate_other" class="text-sm font-medium text-slate-700">Always escalate when predicted intent is "other"</label>
+      </div>
+
+      <button type="submit" class="btn-teal px-5 py-2 text-xs">Save Global Settings</button>
+    </form>
+    <p class="text-xs text-slate-400 mt-4">Last updated by {{ settings.updated_by }} at {{ settings.updated_at }}</p>
+  </div>
+
+  <!-- 2. PROMPT EDITOR -->
+  <div x-show="tab === 'prompts'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 saas-card p-6">
+      <h2 class="font-display text-lg font-bold text-[#0F2942] mb-2">RAG Prompt Editor</h2>
+      <p class="text-xs text-slate-500 mb-4">Required placeholders: <code>{ticket}</code>, <code>{intent}</code>, <code>{faqs}</code>.</p>
+
+      {% if prompt_warning %}
+        <div class="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">{{ prompt_warning }}</div>
+      {% endif %}
+
+      <form method="post" action="/admin/studio/prompt" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <textarea name="template" rows="9" required class="saas-input font-mono text-xs">{{ draft_template }}</textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" name="note" maxlength="200" class="saas-input text-xs" placeholder="Version note (e.g. Stricter tone)" />
+          <input type="text" name="sample_ticket" maxlength="500" class="saas-input text-xs" value="{{ sample_ticket | default('Where is my order? It was due 5 days ago.') }}" placeholder="Sample ticket for Test..." />
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" name="action" value="test" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:border-teal-600">Test on Sample Ticket</button>
+          <button type="submit" name="action" value="publish" class="btn-teal px-5 py-2 text-xs">Publish New Version</button>
+          <button type="submit" name="action" value="reset" class="px-4 py-2 rounded-lg border border-rose-300 text-xs font-semibold text-rose-700 hover:bg-rose-50">Reset to Default</button>
+        </div>
+      </form>
+
+      {% if prompt_test_result %}
+      <div class="mt-5 p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-2">
+        <div class="font-bold text-[#0F2942]">Prompt Test Output ({{ prompt_test_result.intent }}, {{ "%.1f"|format(prompt_test_result.confidence * 100) }}%)</div>
+        <div><strong>Reply:</strong> {{ prompt_test_result.reply }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="saas-card p-5 h-fit">
+      <h3 class="font-display text-base font-bold text-[#0F2942] mb-3">Version History</h3>
+      <div class="space-y-2.5 max-h-96 overflow-y-auto text-xs">
+        {% for pv in prompt_versions %}
+        <div class="p-3 rounded-lg border {{ 'border-teal-500 bg-teal-50/50' if pv.is_active else 'border-slate-200' }}">
+          <div class="flex items-center justify-between">
+            <strong>v{{ pv.version }}</strong>
+            {% if pv.is_active %}
+              <span class="badge badge-teal">Active</span>
+            {% else %}
+              <form method="post" action="/admin/studio/prompt/rollback">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <input type="hidden" name="version" value="{{ pv.version }}" />
+                <button type="submit" class="text-teal-700 font-semibold hover:underline">Rollback</button>
+              </form>
+            {% endif %}
+          </div>
+          <div class="text-slate-600 mt-1">{{ pv.note }}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">{{ pv.created_by }} &bull; {{ pv.created_at }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PLAYGROUND -->
+  <div x-show="tab === 'playground'" class="saas-card p-6">
+    <h2 class="font-display text-lg font-bold text-[#0F2942] mb-3">Pipeline Playground</h2>
+    <form method="post" action="/admin/studio/playground" class="space-y-3" x-data="{ txt: '{{ playground_input | default('') | replace("'", "\\'") }}' }">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <div class="flex flex-wrap gap-2">
+        {% for lvl, info in presets.items() %}
+        <button type="button" @click="txt = {{ info.text | tojson }}" class="px-3 py-1 rounded-lg border border-slate-300 text-xs font-semibold hover:border-teal-600">
+          {{ info.label }}
+        </button>
+        {% endfor %}
+      </div>
+      <textarea name="raw_text" rows="3" required x-model="txt" class="saas-input" placeholder="Type any ticket to inspect every pipeline step..."></textarea>
+      <button type="submit" class="btn-teal px-5 py-2 text-xs">Run Pipeline Trace</button>
+    </form>
+
+    {% if playground_trace %}
+    <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="p-3 rounded bg-slate-50 border border-slate-200"><strong>1. Masked:</strong> {{ playground_trace.masked_text }}</div>
+      <div class="p-3 rounded bg-slate-50 border border-slate-200"><strong>2. Cleaned:</strong> {{ playground_trace.cleaned_text }}</div>
+      <div class="p-3 rounded bg-slate-50 border border-slate-200"><strong>3. Intent &amp; Confidence:</strong> {{ playground_trace.intent }} ({{ "%.1f"|format(playground_trace.confidence * 100) }}%)</div>
+      <div class="p-3 rounded bg-slate-50 border border-slate-200"><strong>4. Latency:</strong> {{ playground_trace.latency_ms }} ms</div>
+      <div class="md:col-span-2 p-3 rounded bg-slate-50 border border-slate-200">
+        <strong>5. Top-3 FAQs:</strong>
+        <ul class="list-disc pl-5 mt-1">
+          {% for f in playground_trace.faqs %}
+          <li>[{{ f.intent }}] ({{ "%.4f"|format(f.score) }}) {{ f.question }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="md:col-span-2 p-3 rounded bg-slate-50 border border-slate-200"><strong>6. Final Prompt:</strong><pre class="whitespace-pre-wrap mt-1 text-[11px]">{{ playground_trace.final_prompt }}</pre></div>
+      <div class="md:col-span-2 p-3 rounded bg-teal-50 border border-teal-200"><strong>7. Drafted Reply:</strong> {{ playground_trace.reply }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- 4. MODEL RESULTS (from saved files) -->
+  <div x-show="tab === 'models'" class="space-y-5">
+    {% if not eval_results %}
+      <div class="saas-card p-6 text-sm text-slate-600">No saved evaluation results found in <code>evaluation/results.json</code>.</div>
+    {% else %}
+      <div class="saas-card p-5">
+        <h2 class="font-display text-lg font-bold text-[#0F2942] mb-2">
+          Classifier Comparison (Best: {{ eval_results.best_model_name }} • Macro-F1 {{ "%.4f"|format(eval_results.best_macro_f1) }})
+        </h2>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr><th class="px-3 py-2">Model</th><th class="px-3 py-2">Accuracy</th><th class="px-3 py-2">Macro-F1</th><th class="px-3 py-2">Weighted-F1</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in eval_results.model_comparison %}
+            <tr class="{{ 'bg-teal-50 font-semibold' if row.Model == eval_results.best_model_name else '' }}">
+              <td class="px-3 py-2">{{ row.Model }}</td><td class="px-3 py-2">{{ row.Accuracy }}</td><td class="px-3 py-2">{{ row['Macro-F1'] }}</td><td class="px-3 py-2">{{ row['Weighted-F1'] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="saas-card p-5">
+        <h2 class="font-display text-lg font-bold text-[#0F2942] mb-2">Retrieval Benchmark</h2>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr><th class="px-3 py-2">Retriever</th><th class="px-3 py-2">Top-1 Hit Rate</th><th class="px-3 py-2">Top-3 Hit Rate</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for row in eval_results.retrieval_comparison or [] %}
+            <tr><td class="px-3 py-2">{{ row.Retriever }}</td><td class="px-3 py-2">{{ row['Top-1 Hit Rate'] }}</td><td class="px-3 py-2">{{ row['Top-3 Hit Rate'] }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="saas-card p-5">
+        <h2 class="font-display text-lg font-bold text-[#0F2942] mb-2">Error Analysis ({{ misclassified | length }} misclassified)</h2>
+        {% if not misclassified %}
+          <p class="text-xs text-slate-500">No misclassified tickets in the saved test split.</p>
+        {% else %}
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 uppercase text-slate-500">
+              <tr><th class="px-2 py-1.5">ID</th><th class="px-2 py-1.5">True</th><th class="px-2 py-1.5">Predicted</th><th class="px-2 py-1.5">Text</th></tr>
+            </thead>
+            <tbody>
+              {% for m in misclassified %}
+              <tr><td class="px-2 py-1.5">{{ m.ticket_id }}</td><td class="px-2 py-1.5">{{ m.true_label }}</td><td class="px-2 py-1.5">{{ m.predicted_label }}</td><td class="px-2 py-1.5">{{ m.masked_text }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

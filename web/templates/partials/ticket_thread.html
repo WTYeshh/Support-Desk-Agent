@@ -1,0 +1,44 @@
+<div class="saas-card p-5">
+  <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+    <div>
+      <span class="font-display text-lg font-bold text-[#0F2942]">Ticket #{{ ticket.id }}</span>
+      <span class="text-xs text-slate-500 ml-2">{{ ticket.created_at }}</span>
+    </div>
+    <span class="badge {{ 'badge-teal' if ticket.status == 'Auto-replied' else ('badge-red' if ticket.status == 'Escalated' else 'badge-navy') }}">
+      {{ ticket.status }}
+    </span>
+  </div>
+
+  <div class="space-y-3">
+    {% for m in messages %}
+      {% if m.sender_type == 'client' %}
+      <div class="flex justify-end">
+        <div class="max-w-lg rounded-2xl rounded-br-sm bg-[#0F2942] text-white px-4 py-2.5 text-sm">
+          <div class="text-[11px] text-teal-300 font-semibold mb-0.5">You (masked)</div>
+          <div>{{ m.body }}</div>
+        </div>
+      </div>
+      {% elif m.sender_type == 'admin' %}
+      <div class="flex justify-start">
+        <div class="max-w-lg rounded-2xl rounded-bl-sm bg-teal-50 border border-teal-200 text-slate-800 px-4 py-2.5 text-sm">
+          <div class="text-[11px] text-teal-800 font-bold mb-0.5">Human agent</div>
+          <div>{{ m.body }}</div>
+        </div>
+      </div>
+      {% else %}
+      <div class="flex justify-start">
+        <div class="max-w-lg rounded-2xl rounded-bl-sm bg-slate-100 border border-slate-200 text-slate-800 px-4 py-2.5 text-sm">
+          <div class="text-[11px] text-slate-600 font-bold mb-0.5">
+            {% if ticket.status == 'Escalated' and 'Forwarded to a human agent' in m.body %}
+              Forwarded to a human agent
+            {% else %}
+              Support Agent (AI)
+            {% endif %}
+          </div>
+          <div>{{ m.body }}</div>
+        </div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>

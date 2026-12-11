@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="font-display text-2xl font-bold text-[#0F2942]">Support Operations Dashboard</h1>
+    <p class="text-sm text-slate-600 mt-0.5">Real-time ticket throughput, model confidence, and human-in-the-loop review status.</p>
+  </div>
+  <a href="/admin/inbox" class="btn-teal px-4 py-2 text-xs">Open Escalated Inbox ({{ kpis.open_escalations }})</a>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Tickets</div>
+    <div class="kpi-value">{{ kpis.total }}</div>
+    <div class="kpi-sub">All masked records</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Auto-Resolved</div>
+    <div class="kpi-value">{{ "%.1f"|format(kpis.auto_pct) }}%</div>
+    <div class="kpi-sub">AI confident replies</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Escalated</div>
+    <div class="kpi-value">{{ "%.1f"|format(kpis.esc_pct) }}%</div>
+    <div class="kpi-sub">Needs human review</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Confidence</div>
+    <div class="kpi-value">{{ "%.1f"|format(kpis.avg_conf) }}%</div>
+    <div class="kpi-sub">Classifier certainty</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Open Escalations</div>
+    <div class="kpi-value">{{ kpis.open_escalations }}</div>
+    <div class="kpi-sub">In Admin Inbox</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Label Corrections</div>
+    <div class="kpi-value">{{ kpis.corrections }}</div>
+    <div class="kpi-sub">Human feedback loop</div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="saas-card p-5">
+    <h2 class="font-display text-base font-bold text-[#0F2942] mb-1">Database Confidence Curve</h2>
+    <p class="text-xs text-slate-500 mb-3">Ticket confidences vs. active escalation threshold ({{ "%.0f"|format(threshold * 100) }}%).</p>
+    <canvas id="dbConfidenceChart" height="190"></canvas>
+  </div>
+
+  <div class="saas-card p-5">
+    <h2 class="font-display text-base font-bold text-[#0F2942] mb-1">Tickets by Intent</h2>
+    <p class="text-xs text-slate-500 mb-3">Distribution across the 8 support intents.</p>
+    <canvas id="intentBarChart" height="190"></canvas>
+  </div>
+</div>
+
+<!-- Agent Health Card -->
+<div class="saas-card p-5">
+  <h2 class="font-display text-base font-bold text-[#0F2942] mb-3">Agent Health</h2>
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
+    <div><div class="text-xs text-slate-500">Active Retriever</div><div class="font-bold text-[#0F2942] uppercase">{{ health.retriever }}</div></div>
+    <div><div class="text-xs text-slate-500">Gemini Toggle</div><div><span class="badge {{ 'badge-teal' if health.gemini_enabled else 'badge-gray' }}">{{ 'Enabled' if health.gemini_enabled else 'Disabled' }}</span></div></div>
+    <div><div class="text-xs text-slate-500">Gemini API Key</div><div><span class="badge {{ 'badge-teal' if health.gemini_configured else 'badge-amber' }}">{{ 'Configured' if health.gemini_configured else 'Fallback Only' }}</span></div></div>
+    <div><div class="text-xs text-slate-500">Gemini Replies</div><div class="font-bold text-[#0F2942]">{{ health.gemini_calls }}</div></div>
+    <div><div class="text-xs text-slate-500">Fallback Replies</div><div class="font-bold text-[#0F2942]">{{ health.fallback_count }}</div></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const confs = {{ db_confidences | tojson }};
+  const threshold = {{ (threshold * 100) | round(1) }};
+  const bins = Array.from({length: 10}, (_, i) => `${i*10}-${(i+1)*10}%`);
+  const counts = new Array(10).fill(0);
+  confs.forEach(v => {
+    const idx = Math.min(9, Math.max(0, Math.floor(v / 10)));
+    counts[idx] += 1;
+  });
+
+  new Chart(document.getElementById("dbConfidenceChart"), {
+    type: "bar",
+    data: {
+      labels: bins,
+      datasets: [{
+        label: "Tickets",
+        data: counts,
+        backgroundColor: bins.map((_, i) => ((i * 10 + 5) < threshold ? "#EF4444" : "#0D9488")),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+
+  const intentData = {{ intent_counts | tojson }};
+  new Chart(document.getElementById("intentBarChart"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(intentData),
+      datasets: [{
+        label: "Tickets",
+        data: Object.values(intentData),
+        backgroundColor: "#0F2942",
+        borderRadius: 6
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

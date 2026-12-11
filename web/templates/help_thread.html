@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }} — Help Centre — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <a href="/help" class="text-xs font-semibold text-teal-700 hover:underline">&larr; Back to Help Centre</a>
+  <span class="text-xs text-slate-500">Auto-refreshes every 10s</span>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 space-y-4">
+    <!-- Live HTMX-polled thread & status -->
+    <div id="ticket-thread-box"
+         hx-get="/help/{{ ticket.id }}/thread"
+         hx-trigger="every 10s"
+         hx-swap="innerHTML">
+      {% include "partials/ticket_thread.html" %}
+    </div>
+
+    <!-- Helpful / Not helpful -->
+    {% if ticket.status == 'Auto-replied' %}
+    <div class="saas-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm font-medium text-slate-700">Was this AI response helpful?</span>
+      <div class="flex gap-2">
+        <form method="post" action="/help/{{ ticket.id }}/feedback">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="helpful" value="true" />
+          <button type="submit" class="px-4 py-1.5 rounded-lg border border-teal-600 text-teal-700 text-xs font-semibold hover:bg-teal-50">Helpful</button>
+        </form>
+        <form method="post" action="/help/{{ ticket.id }}/feedback">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="helpful" value="false" />
+          <button type="submit" class="px-4 py-1.5 rounded-lg border border-rose-500 text-rose-700 text-xs font-semibold hover:bg-rose-50">Not helpful (Escalate)</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Follow-up message -->
+    <div class="saas-card p-5">
+      <h3 class="font-display text-base font-bold text-[#0F2942] mb-2">Send a Follow-up Message</h3>
+      <form method="post" action="/help/{{ ticket.id }}/followup" class="space-y-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <textarea name="text" rows="3" required maxlength="2000" class="saas-input" placeholder="Add more details or ask another question..."></textarea>
+        <button type="submit" class="btn-teal px-5 py-2 text-xs">Send Follow-up</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ticket Info Sidebar (Client-friendly, no internal AI confidence/monitor metrics) -->
+  <div class="saas-card p-5 h-fit space-y-3 text-sm">
+    <h3 class="font-display text-base font-bold text-[#0F2942]">Ticket Summary</h3>
+    <div><span class="text-xs text-slate-500">Your Query (Masked)</span><div class="text-xs bg-slate-100 p-2 rounded mt-1 text-slate-800">{{ ticket.text_masked }}</div></div>
+    <div><span class="text-xs text-slate-500">Category</span><div class="mt-1"><span class="badge badge-navy">{{ intent_display.get(ticket.intent, ticket.intent) }}</span></div></div>
+    <div><span class="text-xs text-slate-500">Status</span><div class="mt-1"><span class="badge {{ 'badge-teal' if ticket.status == 'Auto-replied' else ('badge-red' if ticket.status == 'Escalated' else 'badge-navy') }}">{{ ticket.status }}</span></div></div>
+    {% if ticket.booking_code %}
+    <div class="pt-3 border-t border-slate-200">
+      <div class="text-xs text-slate-500">Linked Booking</div>
+      <div class="font-semibold text-[#0F2942]">{{ ticket.booking_code }} — {{ ticket.movie_title }}</div>
+      <div class="text-xs text-slate-500">{{ ticket.showtime }} &bull; Seats: {{ ticket.seats | join(", ") }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

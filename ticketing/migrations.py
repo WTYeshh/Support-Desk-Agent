@@ -112,10 +112,12 @@ def run_migrations(db_path: str | Path | None = None) -> Path:
     with db.get_connection(path) as conn:
         conn.executescript(MIGRATION_SQL)
 
-        # Add user_id column to tickets if it does not exist yet
+        # Add user_id and booking_id columns to tickets if they do not exist yet
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(tickets);").fetchall()}
         if "user_id" not in cols:
             conn.execute("ALTER TABLE tickets ADD COLUMN user_id INTEGER REFERENCES users(id);")
+        if "booking_id" not in cols:
+            conn.execute("ALTER TABLE tickets ADD COLUMN booking_id INTEGER REFERENCES bookings(id);")
 
         # Seed global settings row (id=1) if missing
         has_settings = conn.execute("SELECT 1 FROM settings WHERE id = 1;").fetchone()

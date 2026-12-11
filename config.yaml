@@ -48,6 +48,7 @@ agent:
   gemini_model: "gemini-2.5-flash"
   confidence_threshold: 0.45
   escalate_other: false
+  gemini_daily_limit: 250
   max_retries: 3
   retry_delay_seconds: 2.0
   max_words: 100

@@ -25,7 +25,7 @@ ENV/
 # Cache & Test artifacts
 .pytest_cache/
 agent/.gemini_cache.json
-data/ticketing.db
+data/ticketing.db*
 frontend/node_modules/
 frontend/dist/
 

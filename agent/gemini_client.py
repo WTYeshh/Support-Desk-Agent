@@ -50,12 +50,19 @@ class GeminiClient:
             json.dump(self._cache, f, indent=2)
 
     @staticmethod
-    def _hash_prompt(prompt: str) -> str:
-        return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    def _hash_prompt(prompt: str, prompt_version: int | str | None = None) -> str:
+        prefix = f"v{prompt_version}:" if prompt_version is not None else ""
+        return hashlib.sha256(f"{prefix}{prompt}".encode("utf-8")).hexdigest()
 
-    def generate(self, prompt: str, use_cache: bool = True) -> str:
-        """Generate a reply from Gemini with caching and retries."""
-        key = self._hash_prompt(prompt)
+    def generate(self, prompt: str, use_cache: bool = True, prompt_version: int | str | None = None) -> str:
+        """Generate a reply from Gemini with caching (keyed by prompt + version) and retries."""
+        if prompt_version is None:
+            try:
+                from agent.prompt import get_active_prompt
+                prompt_version, _ = get_active_prompt()
+            except Exception:
+                prompt_version = 1
+        key = self._hash_prompt(prompt, prompt_version=prompt_version)
         if use_cache and key in self._cache:
             return self._cache[key]
 

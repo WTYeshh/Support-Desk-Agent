@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Help Centre — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="font-display text-2xl font-bold text-[#0F2942]">Help Centre</h1>
+  <p class="text-sm text-slate-600 mt-0.5">Raise a support query linked to a booking. Personal info (email, phone, name) is automatically masked.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 saas-card p-6">
+    <h2 class="font-display text-lg font-bold text-[#0F2942] mb-4">Submit a New Query</h2>
+    {% if error %}
+      <div class="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/help" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Related Booking (Optional)</label>
+        <select name="booking_id" class="saas-input">
+          <option value="">General / No specific booking</option>
+          {% for b in bookings %}
+          <option value="{{ b.id }}" {{ 'selected' if selected_booking_id == b.id else '' }}>
+            {{ b.booking_code }} — {{ b.movie_title }} ({{ b.showtime }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">How can we help?</label>
+        <textarea name="text" rows="4" required maxlength="2000" class="saas-input"
+                  placeholder="e.g., Where is my e-ticket for RD-1001? Or I was charged twice..."></textarea>
+      </div>
+
+      <button type="submit" class="btn-teal px-6 py-2.5 text-sm">Send Query</button>
+    </form>
+  </div>
+
+  <div class="saas-card p-6 h-fit">
+    <h2 class="font-display text-lg font-bold text-[#0F2942] mb-3">Your Recent Tickets</h2>
+    {% if not tickets %}
+      <p class="text-xs text-slate-500">No support tickets yet.</p>
+    {% else %}
+      <div class="space-y-2.5">
+        {% for t in tickets %}
+        <a href="/help/{{ t.id }}" class="block p-3 rounded-lg border border-slate-200 hover:border-teal-500 transition no-underline">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-[#0F2942]">Ticket #{{ t.id }}</span>
+            <span class="badge {{ 'badge-teal' if t.status == 'Auto-replied' else ('badge-red' if t.status == 'Escalated' else 'badge-navy') }}">{{ t.status }}</span>
+          </div>
+          <div class="text-xs text-slate-600 truncate">{{ t.text_masked }}</div>
+        </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

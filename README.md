@@ -1,18 +1,62 @@
-# Support Desk Agent
+# ReelDesk — Support Desk Agent
 
-An end-to-end AI customer support assistant that masks sensitive PII, classifies ticket intent, retrieves relevant FAQ entries, and drafts grounded replies using Google's Gemini API.
+An end-to-end **AI Customer Support & Cinema Ticketing Platform** built with **React + Vite**, **FastAPI**, **SQLite (WAL)**, **Scikit-Learn**, **Sentence-Transformers**, and **Google Gemini RAG**.
+
+Customers can browse screenings, pick seats, book mock tickets, and raise support queries that run through a 5-stage AI pipeline (`PII Masking → Text Cleaning → Intent Classification → Top-3 FAQ Retrieval → Gemini RAG Reply`) with **confidence-gated human escalation** and a full **Admin Operations Console**.
+
+> **Demo only. Do not enter real personal data.**
 
 ---
 
-## Features
+## Architecture & Workflow
 
-- **Synthetic Dataset Generator** (`data/generate_data.py`): Generates 1,200 balanced support tickets across 8 intents (`delivery_status`, `refund_request`, `password_reset`, `billing_issue`, `cancel_subscription`, `product_info`, `account_update`, `other`) with realistic typos, slang, polite/angry tones, PII, and 30 mixed-intent tickets, plus 32 curated FAQ entries (`data/faq.csv`).
-- **PII Masking & Cleaning** (`preprocessing/`): Regex masking for emails (`[EMAIL]`), phone numbers (`[PHONE]`), and self-introduced names (`[NAME]`), followed by lowercasing, stop-word removal (preserving negations), and NLTK WordNet lemmatization.
-- **Intent Classification** (`models/train.py`): Compares TF-IDF + Logistic Regression (`class_weight='balanced'`), Linear SVM, and Multinomial Naive Bayes, saving the best model and vectorizer with `joblib` and returning confidence scores.
-- **Dual FAQ Retrieval** (`retrieval/`): Supports both TF-IDF cosine similarity (`tfidf_retriever.py`) and dense sentence embeddings via `all-MiniLM-L6-v2` (`embed_retriever.py`).
-- **Grounded RAG with Gemini** (`agent/`): Uses a strict FAQ-only prompt (`prompt.py`), response caching + retry backoff (`gemini_client.py`), and confidence-based human escalation (`pipeline.py`).
-- **Evaluation & Error Analysis** (`evaluation/`): Generates classification reports, confusion matrix heatmap, class distribution chart, misclassified tickets CSV, and Top-1/Top-3 retrieval hit rates.
-- **Streamlit Demo** (`app/streamlit_app.py`): Interactive single-page UI displaying masked text, intent + confidence, escalation warning, top-3 FAQs with scores, and drafted reply.
+![ReelDesk Workflow Architecture](docs/images/architecture-flow.png)
+
+1. **Client Portal:** Browse fictional screenings, reserve seats on an interactive seat map, receive digital ticket stubs, and raise support queries linked to bookings.
+2. **AI Support Pipeline:** Every query is automatically PII-masked (`[EMAIL]`, `[PHONE]`, `[NAME]`), cleaned, classified into 8 intents with a calibrated confidence score, and matched against Top-3 FAQs.
+3. **Confidence Gate (`45%` default threshold):**
+   - **Confidence ≥ 45%:** AI sends an instant FAQ-grounded Gemini reply (with automatic FAQ fallback if the API key is missing or quota is reached).
+   - **Confidence < 45%** (or customer clicks **Not helpful**): Ticket escalates to the **Admin Escalation Inbox**.
+4. **Human-in-the-Loop Review:** Admins inspect masked text, confidence gauge, and Top-3 FAQs, optionally correct the intent label, click **Generate Better Reply (Gemini)** to draft a tailored response, preview it, and **Approve, Send Response & Mark Resolved**.
+
+---
+
+## Screenshots
+
+### Client Portal (Movies, Seat Picker & Help Centre)
+![ReelDesk Client Portal](docs/images/client-home.jpg)
+
+### Admin Operations Console (Monitor, Confidence Bell Curve & Guardrails)
+![ReelDesk Admin Operations Console](docs/images/admin-dashboard.jpg)
+
+---
+
+## Key Features
+
+- **PII Masking & Preprocessing (`preprocessing/`):** Regex masks emails, phone numbers, and names before any model inference or database storage; lowercases, tokenizes, removes stop words (preserving negations), and lemmatizes with NLTK WordNet.
+- **Intent Classification (`models/train.py`):** Compares 3 TF-IDF classifiers (`Linear SVM`, `Logistic Regression`, `Multinomial Naive Bayes`) on an 80/20 stratified split (`1,200` tickets across `8` intents) with calibrated probability confidence scores.
+- **Dual FAQ Retrieval (`retrieval/`):** Supports fast lexical **TF-IDF Cosine** (`tfidf_retriever.py`) and semantic **Sentence-Transformers `all-MiniLM-L6-v2`** (`embed_retriever.py`) over `32` FAQ entries.
+- **Grounded RAG + Prompt Versioning (`agent/`, `web/`):** Uses `gemini-2.5-flash` constrained to the retrieved FAQ context, with retry backoff, prompt-versioned response caching, live prompt editing/rollback in **Agent Studio**, and an interactive **Pipeline Playground**.
+- **Security & Role Separation (`web/auth.py`, `web/security.py`):** Separate Client (`user / 1234`) and Admin (`admin / 1234`) logins, scrypt password hashing, signed `SessionMiddleware` cookies, CSRF protection, login throttling, and strict ownership checks.
+
+---
+
+## Evaluation Results
+
+Evaluated on `240` stratified test tickets (`20%` of `1,200` tickets, `30` per intent) and `240` retrieval queries (`evaluation/results.json`):
+
+### Intent Classifier Comparison
+| Model | Accuracy | Macro-F1 | Weighted-F1 |
+| :--- | :---: | :---: | :---: |
+| **Linear SVM (Calibrated, Selected)** | **100.00%** | **100.00%** | **100.00%** |
+| Logistic Regression (`balanced`) | 99.17% | 99.17% | 99.17% |
+| Multinomial Naive Bayes | 96.25% | 96.26% | 96.26% |
+
+### FAQ Retrieval Comparison
+| Retriever | Top-1 Hit Rate | Top-3 Hit Rate |
+| :--- | :---: | :---: |
+| **Embeddings (`all-MiniLM-L6-v2`)** | **88.75%** | **97.92%** |
+| TF-IDF Cosine (`ngram_range=(1, 2)`) | 72.08% | 91.25% |
 
 ---
 
@@ -20,128 +64,90 @@ An end-to-end AI customer support assistant that masks sensitive PII, classifies
 
 ```text
 Support-Desk-Agent/
-├── agent/
-│   ├── gemini_client.py        # Gemini API wrapper with caching & retries
-│   ├── pipeline.py             # End-to-end CLI & programmatic pipeline
-│   └── prompt.py               # Grounded RAG prompt template
-├── app/
-│   └── streamlit_app.py        # Single-page Streamlit web app
-├── data/
-│   ├── generate_data.py        # Synthetic tickets & FAQ generator
-│   ├── tickets.csv             # 1,200 generated support tickets
-│   └── faq.csv                 # 32 FAQ entries (4 per intent)
-├── docs/
-│   └── EXPLAINED.md            # Detailed architecture & concept guide
-├── evaluation/
-│   ├── evaluate_classifier.py  # Metrics, plots, and misclassified CSV
-│   ├── evaluate_retrieval.py   # Top-1 / Top-3 retrieval benchmark
-│   ├── confusion_matrix.png
-│   ├── class_distribution.png
-│   └── misclassified_tickets.csv
-├── models/
-│   ├── train.py                # Model training & comparison script
-│   ├── intent_model.pkl
-│   └── vectorizer.pkl
-├── preprocessing/
-│   ├── mask_pii.py             # Regex PII masking ([EMAIL], [PHONE], [NAME])
-│   └── clean.py                # Lowercase, tokenize, stopwords, lemmatize
-├── retrieval/
-│   ├── tfidf_retriever.py      # TF-IDF + cosine similarity retriever
-│   └── embed_retriever.py      # Sentence-Transformers (all-MiniLM-L6-v2)
-├── tests/
-│   └── test_support_desk.py    # Pytest unit & integration tests
-├── config.yaml                 # Paths, intents, top_k, model & threshold config
-├── requirements.txt
-└── .env.example
+├── agent/                  # Grounded RAG prompt, Gemini client (cache/retry), CLI pipeline
+├── api/                    # Vercel serverless entrypoint (api/index.py -> web.main:app)
+├── data/                   # Synthetic dataset generator, tickets.csv (1,200), faq.csv (32)
+├── docs/                   # EXPLAINED.md & UI screenshots
+├── evaluation/             # Classifier & retrieval evaluation scripts, plots, results.json
+├── frontend/               # React + Vite SPA (Client Portal + Admin Console + Agent Studio)
+├── models/                 # Training script (train.py), saved intent_model.pkl & vectorizer.pkl
+├── preprocessing/          # mask_pii.py & clean.py
+├── retrieval/              # tfidf_retriever.py & embed_retriever.py
+├── scripts/                # dev.mjs (runs FastAPI + Vite concurrently)
+├── tests/                  # Pytest suite (17 unit, workflow, security, and API tests)
+├── ticketing/              # SQLite WAL schema, migrations, seeding, workflow rules
+├── web/                    # FastAPI backend, auth, security, API routes, services
+├── config.yaml             # Paths, intents, thresholds, Gemini & demo presets config
+├── DEPLOY.md               # Production, Docker, and Vercel deployment guide
+├── Dockerfile              # Container build running uvicorn web.main:app
+├── package.json            # Root dev script (`npm run dev`)
+├── requirements.txt        # Lightweight production Python dependencies
+└── vercel.json             # Vercel build & rewrite rules
 ```
 
 ---
 
-## Setup
+## Quick Start (Local Development)
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/WTYeshh/Support-Desk-Agent.git
-   cd Support-Desk-Agent
-   ```
+### 1. Clone & Install
+```powershell
+git clone https://github.com/WTYeshh/Support-Desk-Agent.git
+cd Support-Desk-Agent
 
-2. **Create and activate a virtual environment**
-   ```bash
-   python -m venv .venv
-   # Windows PowerShell:
-   .venv\Scripts\Activate.ps1
-   # macOS/Linux:
-   source .venv/bin/activate
-   ```
+# Python virtual environment
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+# Frontend dependencies
+npm --prefix frontend install
+```
 
-4. **Configure Gemini API key**
-   ```bash
-   cp .env.example .env
-   # Edit .env and set GEMINI_API_KEY=your_actual_key
-   ```
+### 2. Configure Environment
+Copy `.env.example` to `.env` and add your Gemini API key (optional — without it, the app uses the Top-1 FAQ fallback):
+```env
+GEMINI_API_KEY=your_google_ai_studio_key
+DEMO_MODE=true
+```
 
----
-
-## How to Run
-
-1. **Generate synthetic dataset & FAQs**
-   ```bash
-   python data/generate_data.py
-   ```
-
-2. **Train intent classifiers**
-   ```bash
-   python models/train.py
-   ```
-
-3. **Evaluate classifier & retrieval**
-   ```bash
-   python evaluation/evaluate_classifier.py
-   python evaluation/evaluate_retrieval.py
-   ```
-
-4. **Run the end-to-end CLI pipeline**
-   ```bash
-   python agent/pipeline.py "Where is my order? It was due 5 days ago."
-   # Or without calling Gemini API:
-   python agent/pipeline.py "Where is my order?" --no-llm --retriever embed
-   ```
-
-5. **Launch the Streamlit app**
-   ```bash
-   streamlit run app/streamlit_app.py
-   # Or on Windows with .venv:
-   npm run dev
-   ```
-
-6. **Run tests**
-   ```bash
-   pytest -v
-   ```
-
-7. **Docker & Cloud Deployment**
-   See [DEPLOY.md](DEPLOY.md) for `Dockerfile` usage and environment variables (`GEMINI_API_KEY`, `DB_PATH`, `MANAGER_PIN`).
+### 3. Run the Full-Stack App
+```powershell
+npm run dev
+```
+- **Frontend (React + Vite):** `http://localhost:5173`
+- **Backend (FastAPI):** `http://127.0.0.1:8000`
+- **Local Demo Logins:**
+  - **Client:** `user` / `1234` (or `client` / `1234`)
+  - **Admin:** `admin` / `1234`
 
 ---
 
-## Observed Results (80/20 Stratified Split, n=240 test tickets)
+## Backend & ML Terminal Commands
 
-### Intent Classification Comparison
+Verify the ML pipeline, evaluation metrics, and test suite directly from the terminal:
 
-| Model | Accuracy | Macro-F1 | Weighted-F1 |
-| :--- | :---: | :---: | :---: |
-| **Naive Bayes** | **0.9917** | **0.9917** | **0.9917** |
-| Logistic Regression | 0.9875 | 0.9875 | 0.9875 |
-| Linear SVM | 0.9792 | 0.9792 | 0.9792 |
+```powershell
+# 1. Regenerate synthetic dataset (1,200 tickets + 32 FAQs)
+.venv\Scripts\python.exe data/generate_data.py
 
-### FAQ Retrieval Comparison
+# 2. Train & compare classifiers (prints per-class report & comparison table)
+.venv\Scripts\python.exe models/train.py
 
-| Retriever | Top-1 Hit Rate | Top-3 Hit Rate |
-| :--- | :---: | :---: |
-| TF-IDF Cosine | 0.7750 | 0.9458 |
-| **Embeddings (`all-MiniLM-L6-v2`)** | **0.9125** | **0.9667** |
+# 3. Evaluate saved classifier (confusion matrix, confidence CSV, misclassified CSV)
+.venv\Scripts\python.exe evaluation/evaluate_classifier.py
+
+# 4. Benchmark TF-IDF vs. Sentence-Transformer retrieval (Top-1 & Top-3 hit rates)
+.venv\Scripts\python.exe evaluation/evaluate_retrieval.py
+
+# 5. Run the 5-stage RAG pipeline from CLI
+.venv\Scripts\python.exe agent/pipeline.py --ticket "Hi I am John (john@example.com), where is my ticket?"
+
+# 6. Run the full 17-test pytest suite
+.venv\Scripts\python.exe -m pytest -v
+```
+
+---
+
+## Deployment
+
+See [DEPLOY.md](DEPLOY.md) for Docker, environment variables, and Vercel deployment instructions.

@@ -14,7 +14,7 @@ from web.security import (
     verify_password,
 )
 
-DEMO_CLIENT_EMAIL = "demo@reeldesk.local"
+DEMO_CLIENT_EMAIL = "client"
 
 
 def get_user_by_id(user_id: int, db_path: str | Path | None = None) -> dict | None:
@@ -29,7 +29,10 @@ def get_user_by_id(user_id: int, db_path: str | Path | None = None) -> dict | No
 def get_user_by_email(email: str, db_path: str | Path | None = None) -> dict | None:
     norm = email.strip().lower()
     with db.get_connection(db_path) as conn:
-        row = conn.execute("SELECT * FROM users WHERE email = ?;", (norm,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(name) = ?;",
+            (norm, norm),
+        ).fetchone()
     return dict(row) if row else None
 
 
@@ -60,7 +63,24 @@ def signup_client(email: str, name: str, password: str, db_path: str | Path | No
 
 
 def authenticate_user(email: str, password: str, db_path: str | Path | None = None) -> dict | None:
+    from web.security import is_production
+
     norm_email = email.strip().lower()
+
+    # Hardcoded local dev logins (admin / 1234 and user|client / 1234)
+    if not is_production() and password == "1234" and norm_email in {"admin", "client", "user"}:
+        ensure_admin_and_demo_users(db_path=db_path)
+        reset_login_attempts(norm_email, db_path=db_path)
+        user = get_user_by_email(norm_email, db_path=db_path)
+        if user:
+            return {
+                "id": user["id"],
+                "email": user["email"],
+                "name": user["name"],
+                "role": user["role"],
+                "created_at": user["created_at"],
+            }
+
     check_login_throttle(norm_email, db_path=db_path)
 
     user = get_user_by_email(norm_email, db_path=db_path)
@@ -79,37 +99,47 @@ def authenticate_user(email: str, password: str, db_path: str | Path | None = No
 
 
 def ensure_admin_and_demo_users(db_path: str | Path | None = None) -> None:
-    """Create/sync admin from env vars and fake demo client if DEMO_MODE=true."""
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@reeldesk.local").strip().lower()
+    """Create/sync admin from env vars (or dev default admin/1234) and demo client (client/1234)."""
+    from web.security import is_production
+
+    admin_email = os.getenv("ADMIN_EMAIL", "admin").strip().lower()
     admin_pw = os.getenv("ADMIN_PASSWORD", "").strip()
+    if not admin_pw and not is_production():
+        admin_pw = "1234"
     now = db.utc_now()
 
     if admin_email and admin_pw:
         pw_hash = hash_password(admin_pw)
         with db.get_connection(db_path) as conn:
-            existing = conn.execute("SELECT id FROM users WHERE email = ?;", (admin_email,)).fetchone()
+            existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?;", (admin_email,)).fetchone()
             if existing:
                 conn.execute(
-                    "UPDATE users SET password_hash = ?, role = 'admin' WHERE id = ?;",
+                    "UPDATE users SET name = 'admin', password_hash = ?, role = 'admin' WHERE id = ?;",
                     (pw_hash, existing["id"]),
                 )
             else:
                 conn.execute(
-                    "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, 'admin', ?);",
-                    (admin_email, "ReelDesk Admin", pw_hash, now),
+                    "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, 'admin', ?, 'admin', ?);",
+                    (admin_email, pw_hash, now),
                 )
             conn.commit()
 
     if is_demo_mode():
         with db.get_connection(db_path) as conn:
-            demo = conn.execute("SELECT id FROM users WHERE email = ?;", (DEMO_CLIENT_EMAIL,)).fetchone()
-            if not demo:
-                demo_hash = hash_password("demo-client-not-for-prod")
-                conn.execute(
-                    "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, 'client', ?);",
-                    (DEMO_CLIENT_EMAIL, "Demo Cinema Guest", demo_hash, now),
-                )
-                conn.commit()
+            for uname in ("client", "user"):
+                demo = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?;", (uname,)).fetchone()
+                demo_hash = hash_password("1234")
+                if demo:
+                    conn.execute(
+                        "UPDATE users SET name = ?, password_hash = ?, role = 'client' WHERE id = ?;",
+                        (uname, demo_hash, demo["id"]),
+                    )
+                else:
+                    conn.execute(
+                        "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, 'client', ?);",
+                        (uname, uname, demo_hash, now),
+                    )
+            conn.commit()
 
 
 def get_current_user(request: Request, db_path: str | Path | None = None) -> dict | None:

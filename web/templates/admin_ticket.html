@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Ticket #{{ ticket.id }} — Admin Console — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <a href="/admin/inbox" class="text-xs font-semibold text-teal-700 hover:underline">&larr; Back to Inbox</a>
+  <span class="badge {{ 'badge-red' if ticket.status == 'Escalated' else ('badge-teal' if ticket.status == 'Auto-replied' else 'badge-navy') }}">
+    {{ ticket.status }}
+  </span>
+</div>
+
+{% if notice %}
+  <div class="mb-4 p-3 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm">{{ notice }}</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Left: Thread & Human Reply Form -->
+  <div class="lg:col-span-2 space-y-5">
+    {% include "partials/ticket_thread.html" %}
+
+    <div class="saas-card p-6">
+      <h2 class="font-display text-lg font-bold text-[#0F2942] mb-3">Human Agent Reply &amp; Resolution</h2>
+      <form method="post" action="/admin/tickets/{{ ticket.id }}/reply" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Reply to Client (pre-filled with AI draft)</label>
+          <textarea name="final_reply" rows="4" required maxlength="2000" class="saas-input">{{ draft_for_editor }}</textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Correct Intent Label</label>
+            <select name="manager_label" class="saas-input">
+              {% for i in intents %}
+              <option value="{{ i }}" {{ 'selected' if (ticket.manager_label or ticket.intent) == i else '' }}>
+                {{ intent_display.get(i, i) }} ({{ i }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Internal Note</label>
+            <input type="text" name="manager_note" maxlength="500" class="saas-input" value="{{ ticket.manager_note or '' }}" placeholder="Optional internal note..." />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" name="mark_resolved" value="true" class="btn-teal px-5 py-2 text-xs">Send Reply &amp; Mark Resolved</button>
+          <button type="submit" name="mark_resolved" value="false" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:border-teal-600">Send Reply (Keep Open)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right: Client/Booking Info, Semicircle Gauge, FAQs -->
+  <div class="space-y-4">
+    <div class="saas-card p-5 text-sm">
+      <h3 class="font-display text-base font-bold text-[#0F2942] mb-2">AI Analysis</h3>
+      <!-- Semicircle Confidence Gauge -->
+      {% set pct = (ticket.confidence * 100) | round(1) %}
+      {% set gauge_color = '#EF4444' if ticket.confidence < threshold else ('#F59E0B' if pct < 75 else '#0D9488') %}
+      <div class="flex flex-col items-center my-2">
+        <svg width="160" height="90" viewBox="0 0 160 90">
+          <path d="M 15 80 A 65 65 0 0 1 145 80" fill="none" stroke="#E2E8F0" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 15 80 A 65 65 0 0 1 145 80" fill="none" stroke="{{ gauge_color }}" stroke-width="14" stroke-linecap="round"
+                stroke-dasharray="{{ (pct / 100 * 204.2) | round(1) }} 204.2"/>
+          <text x="80" y="74" text-anchor="middle" font-size="20" font-weight="700" fill="#0F2942">{{ pct }}%</text>
+        </svg>
+        <span class="badge badge-navy mt-1">{{ intent_display.get(ticket.intent, ticket.intent) }}</span>
+      </div>
+      <div class="text-xs text-slate-500 mt-3">Masked Text</div>
+      <div class="text-xs bg-slate-100 p-2 rounded mt-1 text-slate-800">{{ ticket.text_masked }}</div>
+    </div>
+
+    <div class="saas-card p-5 text-xs space-y-2">
+      <h3 class="font-display text-sm font-bold text-[#0F2942]">Client &amp; Booking</h3>
+      <div><strong>Client:</strong> {{ ticket.user_name or 'Demo Client' }} ({{ ticket.user_email or '' }})</div>
+      {% if ticket.booking_code %}
+        <div><strong>Booking:</strong> {{ ticket.booking_code }} — {{ ticket.movie_title }} ({{ ticket.showtime }})</div>
+        <div><strong>Seats:</strong> {{ ticket.seats | join(", ") }}</div>
+      {% else %}
+        <div class="text-slate-500">No linked booking.</div>
+      {% endif %}
+    </div>
+
+    <div class="saas-card p-5 text-xs space-y-2">
+      <h3 class="font-display text-sm font-bold text-[#0F2942]">Top-3 Retrieved FAQs</h3>
+      {% if not faqs %}
+        <div class="text-slate-500">No FAQs recorded.</div>
+      {% else %}
+        {% for f in faqs %}
+        <div class="p-2.5 rounded bg-slate-50 border border-slate-200">
+          <div class="font-bold text-[#0F2942]">#{{ f.faq_id }} {{ f.question }}</div>
+          <div class="text-slate-600 mt-0.5">{{ f.answer }}</div>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,36 +1,63 @@
-# Deployment Guide (Vercel)
+# Deployment Guide
 
-This project uses a **React + Vite** frontend (`frontend/`) and a **FastAPI** Python serverless backend (`api/index.py`), configured via `vercel.json`.
+This project runs a **FastAPI + Jinja2 + HTMX + Alpine.js + Tailwind + Chart.js + SQLite (WAL)** web application (`web/main.py`) backed by the Support Desk Agent ML pipeline (`models/`, `retrieval/`, `preprocessing/`, `agent/`, `ticketing/`).
 
 ## Environment Variables
 
-Set these in the **Vercel Project Settings → Environment Variables** (or `.env` locally):
+Set these in your environment or `.env` (never commit secrets to Git):
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `GEMINI_API_KEY` | Optional | — | Google AI Studio API key for live Gemini replies. Without it, the app uses the top FAQ fallback reply. |
-| `DB_PATH` | Optional | `data/ticketing.db` locally, `/tmp/ticketing.db` on Vercel | SQLite database path. |
-| `MANAGER_PIN` | Optional | — | Optional PIN protecting the **Manager dashboard**. If unset, no PIN is required. |
-
-## Deploy to Vercel
-
-1. Push the repository to GitHub.
-2. Import the repository in [Vercel](https://vercel.com/new).
-3. Vercel automatically reads `vercel.json`:
-   - Builds `frontend/dist` (`npm --prefix frontend install && npm --prefix frontend run build`).
-   - Deploys `api/index.py` as a Python Serverless Function for `/api/*`.
-4. Add `GEMINI_API_KEY` (and optionally `MANAGER_PIN`) in Environment Variables and click **Deploy**.
-
-> **Note on ephemeral storage & retriever:**
-> - On Vercel, SQLite writes to `/tmp/ticketing.db`, which resets on cold starts/redeploys. The app automatically initializes and reseeds demo data on first request (`ensure_seeded()`).
-> - `requirements.txt` omits `torch` and `sentence-transformers` to stay within Vercel's 250 MB serverless bundle limit; the default `tfidf` retriever works out of the box on Vercel.
+| `SECRET_KEY` | Yes (Prod) | Dev fallback | Signing key for `SessionMiddleware` cookies (`>= 16` chars in production). |
+| `ADMIN_EMAIL` | Yes (Prod) | `admin@reeldesk.local` | Admin login email created/synced on startup. |
+| `ADMIN_PASSWORD` | Yes (Prod) | — | Admin login password (`>= 8` chars, non-default). Refuses to start in `ENV=production` if missing/default. |
+| `GEMINI_API_KEY` | Optional | — | Google AI Studio key for Gemini RAG replies. Without it, the app uses the top FAQ fallback reply. |
+| `DEMO_MODE` | Optional | `true` | Shows `"Continue as demo client"` on `/login` for a fake client account. |
+| `DB_PATH` | Optional | `data/ticketing.db` | Path to the SQLite database file (mount a persistent volume here in Docker). |
+| `ENV` | Optional | `development` | Set to `production` to enforce secure cookies and strict startup checks. |
 
 ## Run Locally
 
 ```bash
-npm --prefix frontend install
-npm run dev
+# 1. Activate virtual environment
+.venv\Scripts\Activate.ps1
+
+# 2. Install dependencies
+pip install -r requirements-dev.txt
+
+# 3. Start the web server (auto-migrates & auto-seeds on first start)
+uvicorn web.main:app --reload
 ```
 
-- **Frontend:** `http://localhost:5173`
-- **Backend API:** `http://127.0.0.1:8000`
+Open `http://127.0.0.1:8000` (health check: `GET /healthz`).
+
+## Run with Docker
+
+```bash
+docker build -t reeldesk-support-agent .
+docker run -p 8000:8000 \
+  -v reeldesk_data:/app/data \
+  -e ENV=production \
+  -e SECRET_KEY=replace-with-strong-random-secret \
+  -e ADMIN_EMAIL=admin@yourdomain.com \
+  -e ADMIN_PASSWORD=StrongUniquePassword!99 \
+  -e GEMINI_API_KEY=your_key_here \
+  -e DB_PATH=data/ticketing.db \
+  reeldesk-support-agent
+```
+
+## Deploy to Vercel & Connect to `itsyesh.in/diskagent`
+
+1. **Deploy this repo as a Vercel project** (e.g., `diskagent-agent.vercel.app`):
+   - `vercel.json` builds `frontend/dist` and routes `/api/*` to `api/index.py` (which exports `web.main:app` and uses `/tmp/ticketing.db`).
+   - Add Environment Variables in Vercel Project Settings:
+     - `ENV=production`
+     - `SECRET_KEY=<random-32-char-secret>`
+     - `ADMIN_EMAIL=admin@reeldesk.local`
+     - `ADMIN_PASSWORD=<your-strong-password>`
+     - `GEMINI_API_KEY=<your-gemini-key>`
+     - `DEMO_MODE=true`
+2. **Connect to `itsyesh.in/diskagent`:**
+   - **Option A (Subdomain — zero path conflicts):** Point CNAME `diskagent.itsyesh.in` to Vercel, and link `https://diskagent.itsyesh.in` from your portfolio's `/diskagent` card or popup modal.
+   - **Option B (`itsyesh.in/diskagent` popup/embed):** On your portfolio's `/diskagent` route, render a full-screen iframe/popup pointing to your deployed Vercel URL so clicking it opens the live app seamlessly on `itsyesh.in/diskagent`.
+   - Note: Vercel serverless `/tmp` resets on cold starts, and the app automatically recreates and reseeds the SQLite database on first request.
