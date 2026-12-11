@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Book {{ movie.title }} — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="/movies" class="text-xs text-violet-300 hover:underline">&larr; Back to Movies</a>
+</div>
+
+{% if error %}
+  <div class="mb-4 p-3 rounded-lg rd-pill-red text-sm">{{ error }}</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6"
+     x-data="{
+       selected: [],
+       taken: {{ taken_seats | tojson }},
+       price: {{ movie.price }},
+       toggle(seat) {
+         if (this.taken.includes(seat)) return;
+         if (this.selected.includes(seat)) {
+           this.selected = this.selected.filter(s => s !== seat);
+         } else if (this.selected.length < 8) {
+           this.selected.push(seat);
+         }
+       }
+     }">
+
+  <div class="lg:col-span-2 rd-card p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div>
+        <h1 class="font-display text-2xl font-bold">{{ movie.title }}</h1>
+        <p class="text-xs text-slate-400">{{ movie.rating }} &bull; {{ movie.duration }} &bull; ${{ "%.2f"|format(movie.price) }} / seat</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for st in movie.showtimes %}
+        <a href="/movies/{{ movie.id }}/book?showtime={{ st }}"
+           class="text-xs px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if st == showtime else 'border border-white/15 text-slate-300 hover:border-violet-400' }}">
+          {{ st }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Screen Indicator -->
+    <div class="mb-6 text-center">
+      <div class="h-2 w-3/4 mx-auto rounded-full bg-gradient-to-r from-violet-500/40 via-rose-400/70 to-violet-500/40 mb-1"></div>
+      <span class="text-[11px] uppercase tracking-widest text-slate-400">Screen This Way &bull; {{ showtime }}</span>
+    </div>
+
+    <!-- Seat Grid -->
+    <div class="space-y-2.5 max-w-md mx-auto">
+      {% for row in seat_rows %}
+      <div class="flex items-center justify-center gap-2">
+        <span class="w-5 text-xs font-bold text-slate-400">{{ row }}</span>
+        {% for col in seat_cols %}
+          {% set seat = row ~ col %}
+          <button
+            type="button"
+            @click="toggle('{{ seat }}')"
+            :disabled="taken.includes('{{ seat }}')"
+            :class="taken.includes('{{ seat }}')
+              ? 'bg-slate-800/70 text-slate-600 border-slate-700 cursor-not-allowed'
+              : (selected.includes('{{ seat }}')
+                  ? 'rd-btn-grad border-transparent text-white'
+                  : 'bg-[#0B0F17] text-slate-200 border-white/15 hover:border-violet-400')"
+            class="w-9 h-9 rounded-lg border text-xs font-semibold transition"
+          >
+            {{ col }}
+          </button>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="flex justify-center gap-6 mt-6 text-xs text-slate-400">
+      <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-[#0B0F17] border border-white/20 inline-block"></span> Available</span>
+      <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded rd-btn-grad inline-block"></span> Selected</span>
+      <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-800 border border-slate-700 inline-block"></span> Taken</span>
+    </div>
+  </div>
+
+  <!-- Mock Checkout Summary -->
+  <div class="rd-card p-6 h-fit">
+    <h2 class="font-display text-lg font-bold mb-4">Mock Checkout</h2>
+    <div class="space-y-2 text-sm text-slate-300 mb-5">
+      <div class="flex justify-between"><span class="text-slate-400">Movie</span><strong>{{ movie.title }}</strong></div>
+      <div class="flex justify-between"><span class="text-slate-400">Showtime</span><strong>{{ showtime }}</strong></div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">Seats</span>
+        <strong x-text="selected.length ? selected.join(', ') : 'None selected'"></strong>
+      </div>
+      <div class="flex justify-between pt-3 border-t border-white/10 text-base">
+        <span class="text-slate-300">Total (Mock)</span>
+        <strong class="font-display text-white" x-text="'$' + (selected.length * price).toFixed(2)"></strong>
+      </div>
+    </div>
+
+    <form method="post" action="/movies/{{ movie.id }}/book">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <input type="hidden" name="showtime" value="{{ showtime }}" />
+      <input type="hidden" name="seats" :value="selected.join(',')" />
+      <button type="submit" :disabled="selected.length === 0"
+              class="w-full rd-btn-grad py-2.5 text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+        Confirm Mock Booking
+      </button>
+    </form>
+    <p class="text-[11px] text-slate-400 mt-3 text-center">No real payment is processed.</p>
+  </div>
+</div>
+{% endblock %}

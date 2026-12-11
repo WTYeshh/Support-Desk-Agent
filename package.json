@@ -1,0 +1,10 @@
+{
+  "name": "support-desk-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Support Desk Agent & Simulated Cinema Ticketing Website (React + FastAPI, Vercel-ready)",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix frontend install && npm --prefix frontend run build"
+  }
+}

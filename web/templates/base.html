@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ReelDesk — Cinema Ticketing &amp; AI Support{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="flex flex-col min-h-screen" x-data="{ mobileNav: false }">
+
+  <header class="border-b border-white/10 bg-[#0D111A]/90 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3 no-underline">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ReelDesk logo">
+          <defs>
+            <linearGradient id="rdGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8B5CF6"/>
+              <stop offset="100%" stop-color="#FF6B6B"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#rdGrad)"/>
+          <path d="M10 13.5C10 12.1193 11.1193 11 12.5 11H23.5C24.8807 11 26 12.1193 26 13.5V15.5C24.8954 15.5 24 16.3954 24 17.5C24 18.6046 24.8954 19.5 26 19.5V22.5C26 23.8807 24.8807 25 23.5 25H12.5C11.1193 25 10 23.8807 10 22.5V19.5C11.1046 19.5 12 18.6046 12 17.5C12 16.3954 11.1046 15.5 10 15.5V13.5Z" fill="#0A0D14" fill-opacity="0.9"/>
+          <circle cx="18" cy="18" r="2.6" fill="url(#rdGrad)"/>
+        </svg>
+        <div>
+          <div class="font-display text-lg font-bold rd-brand-text leading-tight">ReelDesk</div>
+          <div class="text-xs text-slate-400">Cinema Ticketing &amp; AI Support</div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-2 text-sm">
+        <a href="/" class="px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'home' else 'text-slate-300 hover:text-white' }}">Home</a>
+        {% if user %}
+          {% if user.role == 'admin' %}
+            <a href="/admin" class="px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'admin' else 'text-slate-300 hover:text-white' }}">Admin Console</a>
+          {% else %}
+            <a href="/movies" class="px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'movies' else 'text-slate-300 hover:text-white' }}">Movies</a>
+            <a href="/bookings" class="px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'bookings' else 'text-slate-300 hover:text-white' }}">My Bookings</a>
+            <a href="/help" class="px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'help' else 'text-slate-300 hover:text-white' }}">Help Centre</a>
+          {% endif %}
+          <span class="text-xs text-slate-400 px-2">{{ user.name }} ({{ user.role }})</span>
+          <form method="post" action="/logout" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="px-3 py-1.5 rounded-full border border-white/15 text-slate-300 hover:text-white text-xs">Logout</button>
+          </form>
+        {% else %}
+          <a href="/login" class="px-3 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'login' else 'text-slate-300 hover:text-white' }}">Login</a>
+          <a href="/signup" class="px-4 py-1.5 rounded-full {{ 'rd-btn-grad' if page == 'signup' else 'border border-white/15 text-slate-200 hover:border-violet-400' }}">Sign Up</a>
+        {% endif %}
+      </nav>
+
+      <button @click="mobileNav = !mobileNav" class="md:hidden px-3 py-1.5 rounded-lg border border-white/15 text-slate-200 text-sm">Menu</button>
+    </div>
+
+    <div x-show="mobileNav" x-cloak class="md:hidden border-t border-white/10 px-4 py-3 flex flex-col gap-2 text-sm bg-[#0D111A]">
+      <a href="/" class="py-1 text-slate-200">Home</a>
+      {% if user %}
+        {% if user.role == 'admin' %}
+          <a href="/admin" class="py-1 text-slate-200">Admin Console</a>
+        {% else %}
+          <a href="/movies" class="py-1 text-slate-200">Movies</a>
+          <a href="/bookings" class="py-1 text-slate-200">My Bookings</a>
+          <a href="/help" class="py-1 text-slate-200">Help Centre</a>
+        {% endif %}
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="py-1 text-rose-300">Logout ({{ user.name }})</button>
+        </form>
+      {% else %}
+        <a href="/login" class="py-1 text-slate-200">Login</a>
+        <a href="/signup" class="py-1 text-slate-200">Sign Up</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 rd-animate">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-white/10 py-4 px-4 sm:px-6 text-xs text-slate-400">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between gap-2">
+      <span><strong>ReelDesk</strong> &bull; Cinema Ticketing &amp; AI Support Desk</span>
+      <span>Demo only. Do not enter real personal data.</span>
+    </div>
+  </footer>
+</body>
+</html>

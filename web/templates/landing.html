@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}ReelDesk — Book Cinema Passes &amp; Instant AI Support{% endblock %}
+
+{% block content %}
+<section class="rd-hero p-7 sm:p-10 mb-8">
+  <span class="inline-block text-xs font-bold uppercase tracking-widest text-violet-300 bg-violet-500/15 border border-violet-400/35 px-3 py-1 rounded-full mb-4">
+    Cinema Support Platform
+  </span>
+  <h1 class="font-display text-3xl sm:text-5xl font-bold text-slate-100 leading-tight mb-4 max-w-3xl">
+    Book cinema passes. Resolve support in seconds.
+  </h1>
+  <p class="text-slate-300 text-base sm:text-lg max-w-2xl mb-6">
+    ReelDesk combines a modern movie-booking experience with an AI-powered support desk that masks PII, classifies intent, retrieves grounded FAQs, and escalates uncertain cases to human agents.
+  </p>
+  <div class="flex flex-wrap gap-3">
+    {% if user %}
+      {% if user.role == 'admin' %}
+        <a href="/admin" class="rd-btn-grad px-6 py-2.5 text-sm">Open Admin Console</a>
+      {% else %}
+        <a href="/movies" class="rd-btn-grad px-6 py-2.5 text-sm">Browse Movies</a>
+        <a href="/help" class="px-6 py-2.5 rounded-full border border-white/15 bg-white/5 text-sm font-medium hover:border-violet-400">Help Centre</a>
+      {% endif %}
+    {% else %}
+      <a href="/login" class="rd-btn-grad px-6 py-2.5 text-sm">Login</a>
+      <a href="/signup" class="px-6 py-2.5 rounded-full border border-white/15 bg-white/5 text-sm font-medium hover:border-violet-400">Create Account</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="rd-card p-5">
+    <div class="text-xs font-bold uppercase tracking-wider text-violet-300 mb-2">1. Client Booking</div>
+    <h3 class="font-display text-lg font-bold mb-1">Seats &amp; Ticket Stubs</h3>
+    <p class="text-sm text-slate-400">Pick fictional showtimes, select seats in an interactive grid, and receive an instant digital ticket stub.</p>
+  </div>
+  <div class="rd-card p-5">
+    <div class="text-xs font-bold uppercase tracking-wider text-coral-300 text-rose-300 mb-2">2. Privacy-First AI</div>
+    <h3 class="font-display text-lg font-bold mb-1">PII Masking &amp; RAG</h3>
+    <p class="text-sm text-slate-400">Emails, phone numbers, and names are masked before intent classification, FAQ retrieval, and Gemini reply drafting.</p>
+  </div>
+  <div class="rd-card p-5">
+    <div class="text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">3. Admin Console</div>
+    <h3 class="font-display text-lg font-bold mb-1">Escalations &amp; Studio</h3>
+    <p class="text-sm text-slate-400">Low-confidence or unhappy tickets route to the Admin Inbox with live prompt versioning and threshold controls.</p>
+  </div>
+</section>
+{% endblock %}

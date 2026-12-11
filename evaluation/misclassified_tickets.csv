@@ -1,3 +1,1 @@
 ticket_id,text,masked_text,true_label,predicted_label,confidence
-499,THIS IS RIDICULOUS!! Please pause my membership until my delayed order #ORD-28131 is resolved. Fix this ASAP!!,THIS IS RIDICULOUS!! Please pause my membership until my delayed order #ORD-28131 is resolved. Fix this ASAP!!,cancel_subscription,delivery_status,0.2401
-16,"Hello, Do you offer warranty replacement or only a refund for defective electronics?","Hello, Do you offer warranty replacement or only a refund for defective electronics?",product_info,refund_request,0.4281

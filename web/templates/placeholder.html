@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — ReelDesk{% endblock %}
+
+{% block content %}
+<div class="rd-card p-6">
+  <h2 class="font-display text-2xl font-bold mb-2">{{ title }}</h2>
+  <p class="text-slate-400 text-sm">{{ note }}</p>
+</div>
+{% endblock %}

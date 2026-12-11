@@ -6,6 +6,9 @@ paths:
   model_path: "models/intent_model.pkl"
   vectorizer_path: "models/vectorizer.pkl"
   evaluation_dir: "evaluation"
+  results_json: "evaluation/results.json"
+  confidences_csv: "evaluation/confidences.csv"
+  handwritten_csv: "evaluation/handwritten_tickets.csv"
   confusion_matrix_png: "evaluation/confusion_matrix.png"
   class_distribution_png: "evaluation/class_distribution.png"
   misclassified_csv: "evaluation/misclassified_tickets.csv"
@@ -21,6 +24,16 @@ intents:
   - account_update
   - other
 
+intent_display_names:
+  delivery_status: "Delivery & E-Tickets"
+  refund_request: "Refund & Returns"
+  password_reset: "Password & Login"
+  billing_issue: "Billing & Charges"
+  cancel_subscription: "Cancel Membership"
+  product_info: "Show & Pass Info"
+  account_update: "Account Settings"
+  other: "General / Other"
+
 training:
   test_size: 0.2
   random_state: 42
@@ -34,6 +47,20 @@ retrieval:
 agent:
   gemini_model: "gemini-2.5-flash"
   confidence_threshold: 0.45
+  escalate_other: false
   max_retries: 3
   retry_delay_seconds: 2.0
   max_words: 100
+
+ticketing:
+  default_db_path: "data/ticketing.db"
+  demo_presets:
+    low:
+      label: "Low confidence (escalates)"
+      text: "my booking was frozen"
+    medium:
+      label: "Medium confidence"
+      text: "Hi I am Rahul Sharma, my order #ORD-48291 is late and I might want a refund, email rahul@example.com"
+    high:
+      label: "High confidence (auto-replies)"
+      text: "I forgot my password and cannot log into my account."

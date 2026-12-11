@@ -1,7 +1,7 @@
 """Synthetic dataset generator for Support Desk Agent.
 
 Generates:
-1. data/tickets.csv (~1,200 synthetic customer support tickets across 8 intents)
+1. data/tickets.csv (~1,200 harder, realistic support tickets across 8 intents)
 2. data/faq.csv (32 FAQ entries, 4 per intent)
 """
 
@@ -104,18 +104,26 @@ FAQ_ENTRIES = [
 
 TEMPLATES = {
     "delivery_status": [
+        "where is my order",
+        "package still not here",
         "Where is my order? It was supposed to arrive {days} days ago.",
         "My package {order_id} has not been delivered yet.",
         "Tracking for order {order_id} has been stuck in transit since last week.",
         "It says delivered on the app but I never got my parcel.",
         "Can you check the delivery status of {order_id}?",
-        "Courier hasn't updated my shipment location in 3 days.",
-        "When will my order arrive? I need it urgently.",
-        "Package delayed again, any update on when it ships?",
+        "Courier hasn't updated my shipment location in {days} days.",
+        "When will my order arrive? I need it urgently before Friday.",
+        "Package delayed again, any update on when it actually ships?",
         "Can I change my delivery address for order {order_id}?",
         "My parcel was left somewhere else or lost in transit.",
+        "I ordered this {days} days back and the courier tracking link just shows label created without any movement.",
+        "The driver marked {order_id} as handed to resident while I was home all day and nobody rang the bell.",
+        "Is my shipment stuck at customs or still sitting in your warehouse?",
+        "Need an ETA on {order_id} because the estimated window passed yesterday.",
     ],
     "refund_request": [
+        "want my money back",
+        "refund for {order_id}",
         "I want a refund for my order {order_id}.",
         "The item I received is damaged, I want my money back.",
         "How do I return this product and get a full refund?",
@@ -126,8 +134,14 @@ TEMPLATES = {
         "Defective item arrived today, need a refund or replacement.",
         "Please process my return request for {order_id}.",
         "Is this item still eligible for the 30-day return refund?",
+        "The box arrived crushed and the screen inside is cracked, how soon can you send a return label and credit my card?",
+        "I sent the parcel back using your pickup service last Tuesday and tracking says you received it, so where is my money?",
+        "Item doesn't match the photos at all, want to send it back.",
+        "Can I get store credit or a direct bank refund for {order_id}?",
     ],
     "password_reset": [
+        "cant login forgot password",
+        "reset link not working",
         "I forgot my password and cannot log into my account.",
         "The password reset link is not arriving in my inbox.",
         "My account is locked after too many login attempts.",
@@ -138,8 +152,14 @@ TEMPLATES = {
         "Not getting the OTP or reset email for my login.",
         "I want to reset my password because I suspect unauthorized access.",
         "Two-factor authentication code is not working when I try to log in.",
+        "Every time I enter the 6 digit code from my authenticator app it rejects it and locks me out for half an hour.",
+        "I checked spam and promotions folders three times and your password recovery email still hasn't shown up.",
+        "Locked out of my profile since morning, need a manual unlock.",
+        "How do I disable old 2FA and set up a new login password?",
     ],
     "billing_issue": [
+        "charged twice",
+        "need my invoice",
         "Why was I charged twice for order {order_id}?",
         "I see an unknown charge of $49.99 on my credit card statement.",
         "My payment failed but the money was still deducted from my bank.",
@@ -150,8 +170,14 @@ TEMPLATES = {
         "There is a duplicate transaction on my account from yesterday.",
         "Why is there an extra fee on my billing statement?",
         "Card declined error yet bank shows pending debit.",
+        "My bank statement shows two identical debits from your store {days} days apart even though I only placed one order.",
+        "Checkout froze during payment, threw an error, and my UPI account still got debited without generating an order number.",
+        "Why did tax jump by 18% on my final receipt compared to cart?",
+        "Looking for an itemized billing breakdown for last month.",
     ],
     "cancel_subscription": [
+        "cancel my plan",
+        "stop auto renew",
         "How do I cancel my monthly subscription?",
         "Please cancel my pro plan immediately before it renews.",
         "I do not want auto-renewal anymore, stop my membership.",
@@ -162,8 +188,14 @@ TEMPLATES = {
         "I no longer use the service, please terminate my subscription.",
         "Stop charging my card every month, I want out of this plan.",
         "How do I turn off auto-renew on my annual plan?",
+        "I only signed up for a 7 day trial and don't want to roll into the paid tier, please end my membership now.",
+        "Can I put my subscription on hold while I am traveling for a couple months instead of closing it completely?",
+        "Tried clicking manage plan but the cancel option is greyed out.",
+        "Confirm that my recurring plan won't renew tomorrow.",
     ],
     "product_info": [
+        "product warranty?",
+        "when restock",
         "Does this laptop come with a manufacturer warranty?",
         "What are the exact dimensions and weight of this product?",
         "Is this charger compatible with the 2025 model?",
@@ -174,8 +206,14 @@ TEMPLATES = {
         "Do you have this jacket available in size medium?",
         "What is the difference between the standard and pro versions?",
         "Is this item waterproof or suitable for outdoor use?",
+        "Before I buy, can you confirm whether the USB-C cable and wall adapter are included in the box or sold separately?",
+        "Looking at the specs tab I couldn't tell if this supports 220V power or only 110V, please clarify.",
+        "Are your electronics sourced directly from authorized brands?",
+        "How long does the standard manufacturer coverage last?",
     ],
     "account_update": [
+        "update my email",
+        "change shipping address",
         "How do I change the email address on my account?",
         "I got a new phone number and need to update my profile.",
         "Please help me update my saved shipping address.",
@@ -186,8 +224,14 @@ TEMPLATES = {
         "Need to update my billing card before the next order.",
         "How do I change my notification preferences in account settings?",
         "I want to link a new email to my existing profile.",
+        "I moved to a new apartment last week and need to remove my old default street address and add the new one.",
+        "My old debit card expired so please tell me where to add a new payment method and delete the old one.",
+        "Want to close and erase my profile data permanently.",
+        "Verification OTP isn't letting me swap my phone number in settings.",
     ],
     "other": [
+        "talk to human",
+        "website bug",
         "Can I speak to a human customer support agent please?",
         "Where can I report a bug I found on your checkout page?",
         "Do you offer bulk discounts for corporate or school orders?",
@@ -198,73 +242,100 @@ TEMPLATES = {
         "I have a general question that does not fit any category.",
         "How do I contact your press or media relations team?",
         "Just checking your customer service working hours.",
+        "Our university lab wants to buy 40 units together, do you have an institutional or corporate discount program?",
+        "Not really an order issue, just wanted to say your live chat helper yesterday was super patient and helpful.",
+        "My booking was frozen earlier on the partner portal, who handles that?",
+        "Looking for your terms of service and data privacy policy link.",
     ],
 }
 
-MIXED_INTENT_EXAMPLES = [
-    ("My order {order_id} is 10 days late, forget it and just give me a refund.", "refund_request"),
-    ("You charged me twice this month, cancel my subscription right now!", "cancel_subscription"),
-    ("I forgot my password and also need to update my email address.", "password_reset"),
-    ("I cancelled my plan yesterday so why was I billed again today?", "billing_issue"),
-    ("The delivered item is broken, can I return it and check if you have a replacement in stock?", "refund_request"),
-    ("Where is my package {order_id} and can I change the delivery address?", "delivery_status"),
-    ("My payment failed but money was taken, should I reorder or get a refund?", "billing_issue"),
-    ("Cannot login to cancel my subscription because the reset email isn't coming.", "password_reset"),
-    ("Does this item have a warranty and what is the return window if it breaks?", "product_info"),
-    ("Please update my shipping address and tell me when my current order arrives.", "account_update"),
-    ("I never got my parcel {order_id} so I want my money back.", "delivery_status"),
-    ("Stop billing my card every month and refund the last charge.", "cancel_subscription"),
-    ("How do I edit my phone number if I forgot my login password?", "account_update"),
-    ("Is the pro plan refundable if I cancel within 7 days?", "cancel_subscription"),
-    ("My invoice shows the wrong shipping address, can I update it?", "billing_issue"),
-    ("The size is too small, can I check the dimensions of large and return this?", "product_info"),
-    ("Account locked after changing my email, please send a reset link.", "password_reset"),
-    ("Tracking says delivered but nothing is here, do I get a refund?", "delivery_status"),
-    ("I was charged for an out of stock item that never shipped.", "billing_issue"),
-    ("Want to delete my account because my last order was delayed by 2 weeks.", "account_update"),
-    ("Where do I report a bug when the cancel button does not work?", "other"),
-    ("Can a human agent help me with a double charge on {order_id}?", "other"),
-    ("Do you offer warranty replacement or only a refund for defective electronics?", "product_info"),
-    ("My promo code failed at checkout and now my card has a pending charge.", "billing_issue"),
-    ("Please pause my membership until my delayed order {order_id} is resolved.", "cancel_subscription"),
-    ("I updated my email but the password reset OTP still goes to the old one.", "password_reset"),
-    ("What is in the box? Half the accessories seem missing from my delivery.", "product_info"),
-    ("Remove my saved card and cancel any active auto-renewal.", "account_update"),
-    ("I returned the wrong size yesterday, when will the replacement ship?", "refund_request"),
-    ("Just leaving feedback that your tracking page is confusing.", "other"),
-]
+# Ambiguous / mixed-intent templates (~15% of dataset = ~180 tickets, ~22-23 per intent).
+# Each mixes two intents or uses vague wording; labeled with its primary intent.
+AMBIGUOUS_MIXED_TEMPLATES = {
+    "delivery_status": [
+        "My order {order_id} is {days} days late, should I wait or ask for a refund?",
+        "Tracking says delivered to my old address, how do I update my address and get my parcel?",
+        "Where is my package {order_id}? Also the box might be damaged when it arrives.",
+        "I changed my shipping address in settings, will {order_id} go to the new one or is it delayed?",
+        "Courier lost my item, do you resend it or refund my card automatically?",
+        "Order {order_id} hasn't moved in {days} days, honestly thinking of cancelling my whole account.",
+        "Did my replacement item ship yet or is it still out of stock?",
+    ],
+    "refund_request": [
+        "My order {order_id} is {days} days late, forget it and just give me a refund.",
+        "The delivered item is broken, can I return it and check if you have a replacement in stock?",
+        "You charged me for a damaged product, I want my money back and an updated invoice.",
+        "I returned the wrong size yesterday, when will the refund hit my card?",
+        "Do you offer warranty replacement or only a refund if this stops working?",
+        "Package arrived way too late so I don't need it anymore, how do I get refunded?",
+        "I cancelled the order right after paying, why hasn't the money come back yet?",
+    ],
+    "password_reset": [
+        "I forgot my password and also need to update my email address on my profile.",
+        "Cannot login to cancel my subscription because the password reset email isn't coming.",
+        "I updated my email but the password reset OTP still goes to the old phone number.",
+        "Account locked after trying to sign in to download my invoice for {order_id}.",
+        "Need to reset my login credentials so I can check where my delayed package is.",
+        "Forgot password and lost access to my old email, can a human agent verify me?",
+        "2FA keeps failing when I try to remove my expired credit card.",
+    ],
+    "billing_issue": [
+        "I cancelled my plan yesterday so why was I billed again today?",
+        "My payment failed but money was taken, should I reorder or wait for a refund?",
+        "My invoice for {order_id} shows the wrong shipping address, can you fix the bill?",
+        "I was charged for an out of stock item that never shipped.",
+        "My promo code failed at checkout and now my card has a pending charge.",
+        "Double charge on my card, please refund one and send me the corrected receipt.",
+        "Why did my monthly bill go up? Also thinking of pausing my plan.",
+    ],
+    "cancel_subscription": [
+        "You charged me twice this month, cancel my subscription right now!",
+        "Stop billing my card every month and refund the last charge.",
+        "Is the pro plan refundable if I cancel within {days} days?",
+        "Please pause my membership until my delayed order {order_id} is resolved.",
+        "I want to stop auto-renewal and also delete my saved payment card.",
+        "Cancelled last week but still got billed, make sure my plan is actually closed.",
+        "Can I downgrade or pause instead of cancelling before tomorrow's charge?",
+    ],
+    "product_info": [
+        "Does this item have a warranty and what is the return window if it breaks?",
+        "What is in the box? Half the accessories seem missing from my delivery {order_id}.",
+        "The size is too small, can I check the dimensions of large and return this?",
+        "Is the pro version covered by warranty or do I need a separate plan?",
+        "When will this restock and will my pending order ship once it's back?",
+        "Are bulk corporate orders eligible for the same 1-year warranty?",
+        "Does this charger work with my older model or should I cancel the order?",
+    ],
+    "account_update": [
+        "Please update my shipping address and tell me when my current order arrives.",
+        "How do I edit my phone number if I forgot my login password?",
+        "Remove my saved card and cancel any active auto-renewal on my account.",
+        "Want to delete my account because my last order {order_id} was delayed by {days} days.",
+        "Changed my email address, now where do my order invoices get sent?",
+        "Need to update my billing card so my subscription doesn't fail.",
+        "How do I update my name on the account for a tax invoice?",
+    ],
+    "other": [
+        "Where do I report a bug when the cancel subscription button does not work?",
+        "Can a human agent help me with a double charge on {order_id}?",
+        "Just leaving feedback that your tracking page is confusing for delayed orders.",
+        "Your checkout page crashed when I tried to update my payment method.",
+        "Who do I email for corporate bulk pricing and GST invoices?",
+        "Is there a live chat agent available to check my refund status?",
+        "Privacy policy question: if I delete my account do you keep old billing records?",
+    ],
+}
 
-POLITE_PREFIXES = [
-    "Hi team, ",
-    "Hello, ",
-    "Good morning, could you please help? ",
-    "Excuse me, ",
-    "Hi there, hope you are doing well. ",
-    "",
+POLITE_PREFIXES = ["Hi team, ", "Hello, ", "Good morning, ", "Excuse me, ", "Hi there, ", ""]
+POLITE_SUFFIXES = [" Thank you so much!", " Please let me know, thanks.", " Appreciate your help!", " Thanks in advance.", ""]
+ANGRY_PREFIXES = ["THIS IS RIDICULOUS!! ", "Worst service ever! ", "Seriously?! ", "I am so frustrated. ", "Unbelievable! "]
+ANGRY_SUFFIXES = [" Fix this ASAP!!", " Losing my patience.", " Sort this out now!", " Waste of time!"]
+RAMBLING_PREFIXES = [
+    "So basically I was trying to sort this out earlier today and honestly ",
+    "Hey, um, sorry to bother you guys again, literally just wanted to ask ",
+    "Quick context, I have been a customer for a while now and anyway ",
 ]
-
-POLITE_SUFFIXES = [
-    " Thank you so much!",
-    " Please let me know, thanks.",
-    " Appreciate your help!",
-    " Thanks in advance.",
-    "",
-]
-
-ANGRY_PREFIXES = [
-    "THIS IS RIDICULOUS!! ",
-    "Worst service ever! ",
-    "Seriously?! ",
-    "I am so frustrated right now. ",
-    "Unbelievable! ",
-]
-
-ANGRY_SUFFIXES = [
-    " Fix this ASAP!!",
-    " I am losing my patience.",
-    " Sort this out immediately!",
-    " Waste of time and money!",
-]
+FILLER_WORDS = ["um", "basically", "honestly", "like", "literally", "anyway"]
 
 SLANG_REPLACEMENTS = [
     ("please", "pls"),
@@ -293,6 +364,8 @@ TYPO_REPLACEMENTS = [
     ("address", "adress"),
     ("invoice", "invocie"),
     ("warranty", "waranty"),
+    ("payment", "paymnt"),
+    ("package", "pakage"),
 ]
 
 FAKE_NAMES = ["Rahul Sharma", "Priya Patel", "Sarah Jenkins", "Alex Rivera", "David Kim", "Ananya Rao"]
@@ -300,23 +373,65 @@ FAKE_EMAILS = ["rahul.s@example.com", "priya99@testmail.org", "sarah.j@demo.net"
 FAKE_PHONES = ["9876543210", "+1-555-019-2834", "555-234-5678", "+91 9812345670"]
 
 
-def apply_variations(text: str, rng: random.Random) -> str:
-    style = rng.choices(["neutral", "polite", "angry", "slang", "typo"], weights=[0.25, 0.25, 0.20, 0.15, 0.15])[0]
+def _random_char_typo(word: str, rng: random.Random) -> str:
+    if len(word) < 5 or not word.isalpha():
+        return word
+    idx = rng.randint(1, len(word) - 2)
+    return word[:idx] + word[idx + 1] + word[idx] + word[idx + 2:]
 
-    if style == "polite":
+
+def apply_variations(text: str, rng: random.Random) -> str:
+    tone = rng.choices(
+        ["neutral", "polite", "angry", "rambling", "slang", "typo"],
+        weights=[0.20, 0.22, 0.18, 0.12, 0.14, 0.14],
+    )[0]
+
+    if tone == "polite":
         text = f"{rng.choice(POLITE_PREFIXES)}{text}{rng.choice(POLITE_SUFFIXES)}"
-    elif style == "angry":
+    elif tone == "angry":
         text = f"{rng.choice(ANGRY_PREFIXES)}{text}{rng.choice(ANGRY_SUFFIXES)}"
-    elif style == "slang":
+    elif tone == "rambling":
+        text = f"{rng.choice(RAMBLING_PREFIXES)}{text[0].lower() + text[1:]}"
+    elif tone == "slang":
         for src, dst in SLANG_REPLACEMENTS:
             if src in text and rng.random() < 0.7:
                 text = text.replace(src, dst, 1)
-    elif style == "typo":
+    elif tone == "typo":
+        replaced = False
         for src, dst in TYPO_REPLACEMENTS:
             if src in text and rng.random() < 0.7:
                 text = text.replace(src, dst, 1)
+                replaced = True
+        if not replaced:
+            words = text.split()
+            if len(words) > 2:
+                pos = rng.randrange(len(words))
+                words[pos] = _random_char_typo(words[pos], rng)
+                text = " ".join(words)
 
-    # Optionally inject synthetic PII (~15% of tickets)
+    # Occasional filler word (~15%)
+    if rng.random() < 0.15:
+        words = text.split()
+        if len(words) >= 4:
+            pos = rng.randint(1, len(words) - 2)
+            words.insert(pos, rng.choice(FILLER_WORDS))
+            text = " ".join(words)
+
+    # Missing punctuation (~20%)
+    if rng.random() < 0.20:
+        text = text.replace("?", "").replace(".", "").replace(",", "").replace("!", "")
+
+    # Mixed case noise (~18%)
+    case_roll = rng.random()
+    if case_roll < 0.10:
+        text = text.lower()
+    elif case_roll < 0.15:
+        text = text.upper()
+    elif case_roll < 0.18:
+        words = text.split()
+        text = " ".join(w.upper() if i % 3 == 0 else w.lower() for i, w in enumerate(words))
+
+    # Synthetic PII (~15%)
     if rng.random() < 0.15:
         pii_type = rng.choice(["email", "phone", "name"])
         if pii_type == "email":
@@ -335,31 +450,27 @@ def generate_datasets(seed: int = 42) -> None:
     intents = cfg["intents"]
 
     tickets = []
-    ticket_id = 1
     per_intent = 150
-
-    # Reserve 30 distinct mixed-intent tickets distributed across intents
-    for tmpl, intent in MIXED_INTENT_EXAMPLES:
-        order_id = f"#ORD-{rng.randint(10000, 99999)}"
-        text = tmpl.format(order_id=order_id)
-        text = apply_variations(text, rng)
-        tickets.append({"ticket_id": ticket_id, "text": text, "intent": intent})
-        ticket_id += 1
-
-    # Count how many already added per intent
-    counts = {intent: sum(1 for t in tickets if t["intent"] == intent) for intent in intents}
+    ambiguous_per_intent = 23  # 23 * 8 = 184 (~15.3% of 1,200)
 
     for intent in intents:
-        needed = per_intent - counts[intent]
-        templates = TEMPLATES[intent]
-        for _ in range(needed):
-            tmpl = rng.choice(templates)
+        # 1. Ambiguous / mixed-intent tickets (~15%)
+        amb_templates = AMBIGUOUS_MIXED_TEMPLATES[intent]
+        for i in range(ambiguous_per_intent):
+            tmpl = amb_templates[i % len(amb_templates)]
             order_id = f"#ORD-{rng.randint(10000, 99999)}"
             days = rng.randint(3, 14)
-            text = tmpl.format(order_id=order_id, days=days)
-            text = apply_variations(text, rng)
-            tickets.append({"ticket_id": ticket_id, "text": text, "intent": intent})
-            ticket_id += 1
+            text = apply_variations(tmpl.format(order_id=order_id, days=days), rng)
+            tickets.append({"ticket_id": 0, "text": text, "intent": intent})
+
+        # 2. Standard varied tickets
+        std_templates = TEMPLATES[intent]
+        for _ in range(per_intent - ambiguous_per_intent):
+            tmpl = rng.choice(std_templates)
+            order_id = f"#ORD-{rng.randint(10000, 99999)}"
+            days = rng.randint(2, 15)
+            text = apply_variations(tmpl.format(order_id=order_id, days=days), rng)
+            tickets.append({"ticket_id": 0, "text": text, "intent": intent})
 
     rng.shuffle(tickets)
     for i, t in enumerate(tickets, start=1):
@@ -374,7 +485,7 @@ def generate_datasets(seed: int = 42) -> None:
     faq_path = ROOT_DIR / cfg["paths"]["faq_csv"]
     faq_df.to_csv(faq_path, index=False)
 
-    print(f"Generated {len(tickets_df)} tickets -> {tickets_path}")
+    print(f"Generated {len(tickets_df)} tickets ({ambiguous_per_intent * len(intents)} ambiguous/mixed = {ambiguous_per_intent * len(intents) / len(tickets_df):.1%}) -> {tickets_path}")
     print(tickets_df["intent"].value_counts().to_string())
     print(f"\nGenerated {len(faq_df)} FAQ entries -> {faq_path}")
 

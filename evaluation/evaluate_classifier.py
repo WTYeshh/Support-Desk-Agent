@@ -25,6 +25,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from preprocessing.clean import clean_text
 from preprocessing.mask_pii import mask_pii
+from evaluation.results_io import update_results_json
 
 
 def load_config() -> dict:
@@ -63,6 +64,7 @@ def evaluate_classifier() -> dict:
     print("CLASSIFIER EVALUATION REPORT")
     print("=" * 60)
     report_str = classification_report(y_true, y_pred, labels=labels, digits=4)
+    report_dict = classification_report(y_true, y_pred, labels=labels, output_dict=True)
     print(report_str)
 
     eval_dir = ROOT_DIR / cfg["paths"]["evaluation_dir"]
@@ -115,6 +117,45 @@ def evaluate_classifier() -> dict:
     mis_path = ROOT_DIR / cfg["paths"]["misclassified_csv"]
     misclassified_df.to_csv(mis_path, index=False)
     print(f"Saved {len(misclassified_df)} misclassified tickets -> {mis_path}")
+
+    # 4. Confidences CSV (test tickets + optional handwritten_tickets.csv)
+    conf_rows = pd.DataFrame({
+        "ticket_id": test_df["ticket_id"].tolist(),
+        "source": "test",
+        "true_label": y_true,
+        "predicted_label": y_pred,
+        "confidence": [round(float(c), 4) for c in confidences],
+    })
+    handwritten_path = ROOT_DIR / cfg["paths"].get("handwritten_csv", "evaluation/handwritten_tickets.csv")
+    if handwritten_path.exists():
+        hw_df = pd.read_csv(handwritten_path)
+        if "text" in hw_df.columns and len(hw_df) > 0:
+            hw_cleaned = hw_df["text"].fillna("").map(lambda t: clean_text(mask_pii(t)))
+            X_hw = vectorizer.transform(hw_cleaned)
+            hw_pred = model.predict(X_hw).tolist()
+            if hasattr(model, "predict_proba"):
+                hw_conf = model.predict_proba(X_hw).max(axis=1).tolist()
+            else:
+                hw_conf = [1.0] * len(hw_pred)
+            hw_rows = pd.DataFrame({
+                "ticket_id": hw_df["ticket_id"].tolist() if "ticket_id" in hw_df.columns else list(range(1, len(hw_df) + 1)),
+                "source": "handwritten",
+                "true_label": hw_df["intent"].tolist() if "intent" in hw_df.columns else [""] * len(hw_df),
+                "predicted_label": hw_pred,
+                "confidence": [round(float(c), 4) for c in hw_conf],
+            })
+            conf_rows = pd.concat([conf_rows, hw_rows], ignore_index=True)
+
+    conf_path = ROOT_DIR / cfg["paths"].get("confidences_csv", "evaluation/confidences.csv")
+    conf_rows.to_csv(conf_path, index=False)
+    print(f"Saved {len(conf_rows)} confidence scores -> {conf_path}")
+
+    results_path = update_results_json({
+        "classification_report": report_dict,
+        "total_test": len(test_df),
+        "misclassified_count": len(misclassified_df),
+    })
+    print(f"Saved classification report -> {results_path}")
 
     return {
         "total_test": len(test_df),

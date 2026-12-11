@@ -115,12 +115,17 @@ Support-Desk-Agent/
 5. **Launch the Streamlit app**
    ```bash
    streamlit run app/streamlit_app.py
+   # Or on Windows with .venv:
+   npm run dev
    ```
 
 6. **Run tests**
    ```bash
    pytest -v
    ```
+
+7. **Docker & Cloud Deployment**
+   See [DEPLOY.md](DEPLOY.md) for `Dockerfile` usage and environment variables (`GEMINI_API_KEY`, `DB_PATH`, `MANAGER_PIN`).
 
 ---
 

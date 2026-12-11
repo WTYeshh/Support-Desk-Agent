@@ -23,6 +23,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from preprocessing.mask_pii import mask_pii
 from preprocessing.clean import clean_text
+from evaluation.results_io import update_results_json
 
 
 def load_config() -> dict:
@@ -108,6 +109,13 @@ def train_and_evaluate() -> dict:
     joblib.dump(vectorizer, vectorizer_path)
     print(f"Saved model -> {model_path}")
     print(f"Saved vectorizer -> {vectorizer_path}")
+
+    results_path = update_results_json({
+        "model_comparison": comparison_df.to_dict(orient="records"),
+        "best_model_name": best_name,
+        "best_macro_f1": round(float(best_macro_f1), 4),
+    })
+    print(f"Saved model comparison -> {results_path}")
 
     return {
         "best_model_name": best_name,

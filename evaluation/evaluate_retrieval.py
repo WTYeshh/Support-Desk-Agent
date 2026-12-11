@@ -13,6 +13,7 @@ if str(ROOT_DIR) not in sys.path:
 from preprocessing.mask_pii import mask_pii
 from retrieval.tfidf_retriever import TfidfRetriever
 from retrieval.embed_retriever import EmbedRetriever
+from evaluation.results_io import update_results_json
 
 
 def load_config() -> dict:
@@ -73,6 +74,12 @@ def evaluate_retrievers() -> pd.DataFrame:
     print(f"RETRIEVAL EVALUATION (n={len(test_df)} test tickets)")
     print("=" * 60)
     print(comparison.to_string(index=False))
+
+    results_path = update_results_json({
+        "retrieval_comparison": comparison.to_dict(orient="records"),
+        "retrieval_test_count": len(test_df),
+    })
+    print(f"Saved retrieval comparison -> {results_path}")
     return comparison
 
 

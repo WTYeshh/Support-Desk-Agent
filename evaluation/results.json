@@ -1,0 +1,102 @@
+{
+  "model_comparison": [
+    {
+      "Model": "Linear SVM",
+      "Accuracy": 1.0,
+      "Macro-F1": 1.0,
+      "Weighted-F1": 1.0
+    },
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.9917,
+      "Macro-F1": 0.9917,
+      "Weighted-F1": 0.9917
+    },
+    {
+      "Model": "Naive Bayes",
+      "Accuracy": 0.9625,
+      "Macro-F1": 0.9626,
+      "Weighted-F1": 0.9626
+    }
+  ],
+  "best_model_name": "Linear SVM",
+  "best_macro_f1": 1.0,
+  "classification_report": {
+    "account_update": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "billing_issue": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "cancel_subscription": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "delivery_status": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "other": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "password_reset": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "product_info": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "refund_request": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 30.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 240.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 240.0
+    }
+  },
+  "total_test": 240,
+  "misclassified_count": 0,
+  "retrieval_comparison": [
+    {
+      "Retriever": "TF-IDF Cosine",
+      "Top-1 Hit Rate": 0.7208,
+      "Top-3 Hit Rate": 0.9125
+    },
+    {
+      "Retriever": "Embeddings (all-MiniLM-L6-v2)",
+      "Top-1 Hit Rate": 0.8875,
+      "Top-3 Hit Rate": 0.9792
+    }
+  ],
+  "retrieval_test_count": 240
+}

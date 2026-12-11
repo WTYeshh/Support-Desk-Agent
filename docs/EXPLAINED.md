@@ -45,7 +45,8 @@ Raw Customer Ticket
   - `product_info`
   - `account_update`
   - `other`
-- **Realistic variation**: Tickets include polite and angry tones, short and multi-sentence queries, common typos (`ordr`, `pasword`, `deliverd`), internet slang (`pls`, `rn`, `thx`), synthetic PII, and ~30 mixed-intent tickets that combine two intents (useful for error analysis).
+- **Realistic variation**: Each intent draws from 16 varied templates (very short 2–4 word queries, standard questions, and multi-sentence descriptions) with polite, angry, and rambling tones, filler words (`um`, `basically`, `literally`), common & character-level typos, missing punctuation, mixed casing, internet slang (`pls`, `rn`, `thx`), and synthetic PII.
+- **Ambiguous / mixed-intent tickets**: ~15% of the dataset (184 tickets, ~23 per intent) mixes two intents or uses vague phrasing, labeled with its primary intent to stress-test the classifier and retriever.
 - **`data/faq.csv`**: 32 curated FAQ entries (4 per intent) with `faq_id`, `intent`, `question`, and `answer`.
 
 ---
@@ -97,5 +98,30 @@ Both are evaluated in `evaluation/evaluate_retrieval.py` using **Top-1** and **T
 
 ## 7. Evaluation & UI (`evaluation/`, `app/`)
 
-- `evaluation/evaluate_classifier.py` generates a full `classification_report`, `evaluation/confusion_matrix.png`, `evaluation/class_distribution.png`, and `evaluation/misclassified_tickets.csv` for error analysis.
-- `app/streamlit_app.py` provides a single-page interactive interface showing the masked ticket, predicted intent + confidence, escalation alert, top-3 FAQs with similarity scores, and the drafted reply.
+- `evaluation/evaluate_classifier.py` generates a full `classification_report`, `evaluation/confusion_matrix.png`, `evaluation/class_distribution.png`, `evaluation/misclassified_tickets.csv`, and `evaluation/confidences.csv` (including optional `handwritten_tickets.csv` scores) for error analysis and confidence visualization.
+- `models/train.py`, `evaluation/evaluate_classifier.py`, and `evaluation/evaluate_retrieval.py` also persist their metrics into `evaluation/results.json` so the UI loads pre-computed benchmarks instantly without retraining.
+
+---
+
+## 8. Streamlit UI & Reviewer Dashboard (`app/streamlit_app.py`)
+
+`app/streamlit_app.py` uses a dark theme (`.streamlit/config.toml`), a card-based **Agent Controls** sidebar (horizontal retriever selector with dynamic captions, Gemini toggle, escalation threshold slider with zone legend, demo quota progress bar, and active model status row), and a six-tab layout (`st.tabs`):
+
+- **Live demo**: Includes 6 one-click example tickets (covering core intents plus an out-of-scope query), card-style output for the masked ticket, predicted intent with confidence progress bar, Top-3 FAQs with scores, drafted reply with a copy button, an `"Escalate to human"` warning banner when confidence is below the threshold, and a live marker on the **Confidence Curve**.
+- **How it works**: Visualizes the 5-stage `mask -> clean -> classify -> retrieve -> generate` pipeline.
+- **Model results**: Displays the saved model comparison table (highlighting the best model), per-intent classification report, a KDE **Confidence Curve** shaded into three action zones (with 10-bin histogram fallback if spiked at 100%), and the class distribution chart.
+- **Retrieval results**: Compares Top-1 and Top-3 hit rates for TF-IDF vs `all-MiniLM-L6-v2` embeddings.
+- **Error analysis**: Loads `evaluation/misclassified_tickets.csv` alongside reviewer notes and places `confusion_matrix.png` inside a **"Technical view"** expander.
+- **About**: Summarizes the project aim, dataset (1,200 tickets, 32 FAQs, 8 intents), tech stack, limitations, and privacy notice.
+
+---
+
+## 9. Simulated Ticketing System (`ticketing/`, `app/pages_*.py`)
+
+Built on top of the existing `SupportDeskPipeline` without modifying any ML or preprocessing internals:
+
+- **`ticketing/db.py`**: Stdlib `sqlite3` persistence (path from `DB_PATH` env var, default `data/ticketing.db`) for `customers`, `products`, `orders`, `tickets` (storing only `text_masked`), and `ticket_events`.
+- **`ticketing/agent_service.py`**: Wraps `SupportDeskPipeline` and returns `masked_text`, `intent`, `confidence`, top-3 `faqs` with scores, `draft_reply`, and `used_gemini`.
+- **`ticketing/workflow.py`**: Enforces escalation rules (`confidence >= threshold` -> `Auto-replied`; `< threshold` or optional `escalate_other` -> `Escalated`), `Not helpful` re-escalation (`"customer unhappy"`), manager resolution with label correction + notes (`Resolved`), and step-by-step `ticket_events` journey logging.
+- **`ticketing/seed.py`**: Auto-seeds 3 demo customers, 8 cinema/ticket products, 6 mock orders, and 12 real-pipeline tickets on first start.
+- **Multi-page navigation (`st.navigation`)**: Role switcher (`Reviewer`, `Customer`, `Manager`) across **Home**, **Shop**, **My orders & tickets**, **Manager dashboard** (optional `MANAGER_PIN`), and **Agent Lab**.
